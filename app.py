@@ -1,5 +1,7 @@
 
 from pathlib import Path
+from datetime import date
+import pandas as pd
 import sys
 import logging
 import streamlit as st
@@ -28,162 +30,63 @@ st.set_page_config(
 # Compact visual design
 st.markdown("""
 <style>
-
-/* Main application background */
-.stApp {
-    background: #F8FAFC;
-    color: #14283E;
-}
-
 .block-container {
-    max-width: 1280px;
+    max-width: 1200px;
     padding-top: 2rem;
     padding-bottom: 1rem;
 }
-
-/* Compact branded header */
-.ps-header {
-    background: linear-gradient(
-        115deg, #10243A, #173D4A
-    );
-    padding: 22px 30px;
-    border-radius: 14px;
-    margin-bottom: 24px;
-}
-
-.ps-brand {
-    color: #5EEAD4;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 3px;
-    margin-bottom: 6px;
-}
-
-.ps-title {
-    color: #FFFFFF;
-    font-size: 34px;
-    font-weight: 800;
-    line-height: 1.2;
-}
-
-.ps-subtitle {
-    color: #CBD5E1;
-    font-size: 14px;
-    margin-top: 8px;
-}
-
-/* Section headings */
-h1, h2, h3, h4 {
+h1, h2, h3 {
     color: #14283E;
-    letter-spacing: -0.5px;
 }
-
-/* Business input card */
-[data-testid="stForm"] {
-    background: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    border-radius: 14px;
-    padding: 22px;
-    box-shadow: 0 4px 15px rgba(15, 23, 42, 0.04);
-}
-
-/* Input labels */
-[data-testid="stWidgetLabel"] p {
-    font-size: 13px;
-    font-weight: 600;
-    color: #334155;
-}
-
-/* Input fields */
-[data-baseweb="input"],
-[data-baseweb="select"] > div {
-    background: #FFFFFF;
-    border-radius: 8px;
-}
-
-/* Primary action */
-[data-testid="stFormSubmitButton"] button {
-    background: #0D9488;
-    color: white;
-    border: none;
-    border-radius: 9px;
-    min-height: 46px;
-    font-weight: 600;
-}
-
-[data-testid="stFormSubmitButton"] button:hover {
-    background: #0F766E;
-    color: white;
-}
-
-/* Executive KPI cards */
 [data-testid="stMetric"] {
-    background: #FFFFFF;
+    background: white;
     border: 1px solid #E2E8F0;
-    border-top: 3px solid #0D9488;
-    border-radius: 12px;
-    padding: 18px;
-    min-height: 115px;
-    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
-}
-
-[data-testid="stMetricLabel"] p {
-    font-size: 13px;
-    font-weight: 600;
-    color: #64748B;
-}
-
-[data-testid="stMetricValue"] {
-    font-size: 32px;
-    font-weight: 750;
-    color: #14283E;
-}
-
-/* Expandable details */
-[data-testid="stExpander"] {
-    background: #FFFFFF;
     border-radius: 10px;
+    padding: 15px;
 }
-
-/* Charts */
-[data-testid="stPlotlyChart"] {
-    background: #FFFFFF;
-    border-radius: 12px;
-    padding: 8px;
+[data-testid="stMetricValue"] {
+    font-size: 30px;
 }
-
-/* Captions */
-[data-testid="stCaptionContainer"] {
-    color: #64748B;
-}
-
-/* Compact spacing */
-[data-testid="stVerticalBlock"] {
-    gap: 0.8rem;
-}
-
-hr {
-    border-color: #E2E8F0;
-}
-
 </style>
 """, unsafe_allow_html=True)
 
 st.markdown("""
-<div class="ps-header">
-    <div class="ps-brand">HOTEL REVENUE INTELLIGENCE</div>
-    <div class="ps-title">PriceSense</div>
-    <div class="ps-subtitle">
-        AI-powered pricing decisions · City Hotel
+    <div style="
+        background: linear-gradient(120deg, #14283E, #244762);
+        padding: 24px 30px;
+        border-radius: 16px;
+        margin-bottom: 24px;
+        color: white;
+    ">
+        <div style="
+            color: #5EEAD4;
+            font-size: 12px;
+            letter-spacing: 2px;
+        ">
+            HOTEL REVENUE INTELLIGENCE
+        </div>
+        <div style="
+            font-size: 38px;
+            font-weight: 700;
+        ">
+            PriceSense
+        </div>
+        <div style="color: #CBD5E1;">
+            AI-powered pricing decision support | City Hotel
+        </div>
     </div>
-</div>
-""", unsafe_allow_html=True)
+    """, unsafe_allow_html=True)
 
 st.markdown("### Configure pricing scenario")
 
 preset_name = st.selectbox(
     "Business scenario",
     get_preset_names()
+)
+
+st.caption(
+    "Presets contain historical or synthetic demonstration "
+    "inputs, not live hotel data."
 )
 
 preset = get_business_preset(preset_name)
@@ -196,9 +99,12 @@ with st.form("business_pricing_form"):
 
     c1, c2, c3, c4 = st.columns(4)
 
-    stay_date = c1.text_input(
-        "Stay date (YYYY-MM-DD)",
-        value=u["stay_date"],
+    stay_date = c1.date_input(
+        "Stay date",
+        value=date.fromisoformat(u["stay_date"]),
+        min_value=date(1900, 1, 1),
+        max_value=date(2100, 12, 31),
+        format="YYYY-MM-DD",
         key=f"date_{preset_name}"
     )
 
@@ -294,14 +200,18 @@ with st.form("business_pricing_form"):
 
 # Run pricing analysis
 if "simple_result" not in st.session_state:
+
     st.session_state.simple_result = None
     st.session_state.simple_error = None
     st.session_state.simple_scenario = None
+    st.session_state.simple_request = None
+    st.session_state.simple_sensitivity = None
+
+    reference = get_business_preset(
+        "Historical reference case"
+    )
 
     try:
-        reference = get_business_preset(
-            "Historical reference case"
-        )
 
         st.session_state.simple_result = (
             execute_pricing_request(
@@ -314,17 +224,36 @@ if "simple_result" not in st.session_state:
             "Historical reference case"
         )
 
+        st.session_state.simple_request = {
+            "user_inputs": dict(
+                reference["user_inputs"]
+            ),
+            "business_assumptions": dict(
+                reference["business_assumptions"]
+            )
+        }
+
     except Exception:
-        logging.exception("Initial analysis failed")
+
+        logging.exception(
+            "Reference initialization failed"
+        )
+
+        st.session_state.simple_error = (
+            "The reference scenario could not be loaded. "
+            "Please analyze a scenario manually."
+        )
 
 if submitted:
 
+    st.session_state.simple_request = None
+    st.session_state.simple_sensitivity = None
     st.session_state.simple_result = None
     st.session_state.simple_error = None
     st.session_state.simple_scenario = None
 
     user_inputs = {
-        "stay_date": stay_date.strip(),
+        "stay_date": stay_date.isoformat(),
         "rooms_on_books": reservations,
         "historical_demand_7d": demand7,
         "historical_demand_30d": demand30,
@@ -351,6 +280,13 @@ if submitted:
             )
 
         st.session_state.simple_scenario = preset_name
+
+        st.session_state.simple_request = {
+            "user_inputs": dict(user_inputs),
+            "business_assumptions": dict(
+                business_assumptions
+            )
+        }
 
     except (ValueError, TypeError) as error:
         st.session_state.simple_error = str(error)
@@ -410,13 +346,13 @@ else:
     )
 
     c2.metric(
-        "Simulated revenue uplift",
+        "Simulated revenue change",
         percent(k["simulated_revenue_change_pct"])
         if actionable else "N/A"
     )
 
     c3.metric(
-        "Additional demand (rooms)",
+        "Forecast additional occupied rooms",
         number(k["baseline_demand"])
     )
 
@@ -426,13 +362,35 @@ else:
     )
 
     st.caption(
-        "Demand is forecast at the reference price. "
-        "Inventory represents expected available rooms."
+        "Additional occupied rooms are forecast at the "
+        "reference price. Inventory represents expected "
+        "available rooms. Monetary values are in source "
+        "currency units."
     )
+
+    st.info(
+        f"Assumed price elasticity: "
+        f"{result['assumptions']['price_elasticity']:.2f}. "
+        "Elasticity is not estimated by the ML model. "
+        "Revenue changes are simulated, not guaranteed."
+    )
+
+    if (
+        actionable
+        and rec["pricing_boundary_status"]
+        == "Minimum permitted price"
+    ):
+        st.caption(
+            "The recommendation is at the minimum permitted "
+            "price. Under default elasticity and nonbinding "
+            "inventory, optimization is equivalent to a "
+            "maximum-discount strategy. This does not "
+            "establish incremental AI value."
+        )
 
     if actionable:
 
-        st.markdown("#### Expected financial impact")
+        st.markdown("#### Simulated financial impact")
 
         left, right = st.columns([1.3, 1])
 
@@ -575,6 +533,121 @@ else:
                 fig,
                 use_container_width=True
             )
+
+
+        st.markdown("**Price elasticity sensitivity**")
+
+        st.caption(
+            "Compare alternative elasticity assumptions "
+            "using the last successfully analyzed inputs."
+        )
+
+        if st.button(
+            "Compare elasticity scenarios",
+            key="run_elasticity_sensitivity"
+        ):
+
+            request = st.session_state.get(
+                "simple_request"
+            )
+
+            if request is None:
+
+                st.warning(
+                    "Analyze a pricing scenario first."
+                )
+
+            else:
+
+                rows = []
+
+                scenarios = [
+                    ("Weak", -0.5),
+                    ("Unit", -1.0),
+                    ("Moderate", -1.5),
+                    ("Strong", -2.0)
+                ]
+
+                with st.spinner(
+                    "Comparing elasticity scenarios..."
+                ):
+
+                    for label, elasticity_value in scenarios:
+
+                        assumptions = dict(
+                            request["business_assumptions"]
+                        )
+
+                        assumptions["price_elasticity"] = (
+                            elasticity_value
+                        )
+
+                        try:
+
+                            scenario = execute_pricing_request(
+                                dict(request["user_inputs"]),
+                                assumptions
+                            )
+
+                            sk = scenario["kpis"]
+                            sr = scenario["recommendation"]
+
+                            rows.append({
+                                "Sensitivity": label,
+                                "Elasticity": elasticity_value,
+                                "Recommended price": number(
+                                    sk["recommended_price"]
+                                ),
+                                "Simulated revenue change": (
+                                    percent(
+                                        sk[
+                                            "simulated_revenue_change_pct"
+                                        ]
+                                    )
+                                    if sk[
+                                        "actionable_recommendation"
+                                    ]
+                                    else "N/A"
+                                ),
+                                "Decision": sr[
+                                    "recommended_action"
+                                ]
+                            })
+
+                        except Exception:
+
+                            logging.exception(
+                                "Sensitivity analysis failed"
+                            )
+
+                            rows.append({
+                                "Sensitivity": label,
+                                "Elasticity": elasticity_value,
+                                "Recommended price": "N/A",
+                                "Simulated revenue change": "N/A",
+                                "Decision": "Analysis unavailable"
+                            })
+
+                st.session_state.simple_sensitivity = (
+                    pd.DataFrame(rows)
+                )
+
+        if st.session_state.get(
+            "simple_sensitivity"
+        ) is not None:
+
+            st.dataframe(
+                st.session_state.simple_sensitivity,
+                hide_index=True,
+                use_container_width=True
+            )
+
+            st.caption(
+                "Prices are in source currency units. "
+                "These are conditional simulations, "
+                "not causal estimates of price response."
+            )
+
 
         st.markdown("**Benchmark comparison**")
 
