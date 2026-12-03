@@ -1,0 +1,202 @@
+[
+  {
+    "name": "Historical reference case",
+    "category": "Historical reference",
+    "description": "Verified historical business request exported from Notebook 05.",
+    "user_inputs": {
+      "stay_date": "2017-05-31",
+      "rooms_on_books": 200,
+      "historical_demand_7d": 206.85714285714286,
+      "historical_demand_30d": 197.13333333333333,
+      "historical_adr_30d": 117.0,
+      "historical_retention_rate": 0.8437854603222634
+    },
+    "business_assumptions": {
+      "hotel_capacity": 250,
+      "price_elasticity": -1.5,
+      "minimum_price_multiplier": 0.8,
+      "maximum_price_multiplier": 1.2,
+      "price_increment": 1.0
+    }
+  },
+  {
+    "name": "High-demand period",
+    "category": "Synthetic business scenario",
+    "description": "Strong historical demand and a substantial number of existing reservations.",
+    "user_inputs": {
+      "stay_date": "2017-05-31",
+      "rooms_on_books": 220,
+      "historical_demand_7d": 220.0,
+      "historical_demand_30d": 210.0,
+      "historical_adr_30d": 117.0,
+      "historical_retention_rate": 0.88
+    },
+    "business_assumptions": {
+      "hotel_capacity": 250,
+      "price_elasticity": -1.5,
+      "minimum_price_multiplier": 0.8,
+      "maximum_price_multiplier": 1.2,
+      "price_increment": 1.0
+    }
+  },
+  {
+    "name": "Low-demand period",
+    "category": "Synthetic business scenario",
+    "description": "Weak historical demand and fewer existing reservations. Explore pricing under substantial available inventory.",
+    "user_inputs": {
+      "stay_date": "2017-05-31",
+      "rooms_on_books": 50,
+      "historical_demand_7d": 60.0,
+      "historical_demand_30d": 85.0,
+      "historical_adr_30d": 117.0,
+      "historical_retention_rate": 0.75
+    },
+    "business_assumptions": {
+      "hotel_capacity": 250,
+      "price_elasticity": -1.5,
+      "minimum_price_multiplier": 0.8,
+      "maximum_price_multiplier": 1.2,
+      "price_increment": 1.0
+    }
+  },
+  {
+    "name": "Inventory-constrained hotel",
+    "category": "Synthetic business scenario",
+    "description": "Limited expected available inventory may restrict additional room sales.",
+    "user_inputs": {
+      "stay_date": "2017-05-31",
+      "rooms_on_books": 220,
+      "historical_demand_7d": 206.85714285714286,
+      "historical_demand_30d": 197.13333333333333,
+      "historical_adr_30d": 117.0,
+      "historical_retention_rate": 0.9
+    },
+    "business_assumptions": {
+      "hotel_capacity": 200,
+      "price_elasticity": -1.5,
+      "minimum_price_multiplier": 0.8,
+      "maximum_price_multiplier": 1.2,
+      "price_increment": 1.0
+    }
+  },
+  {
+    "name": "Sold-out hotel",
+    "category": "Synthetic boundary scenario",
+    "description": "Expected retained reservations equal hotel capacity. No additional inventory is available.",
+    "user_inputs": {
+      "stay_date": "2017-05-31",
+      "rooms_on_books": 250,
+      "historical_demand_7d": 206.85714285714286,
+      "historical_demand_30d": 197.13333333333333,
+      "historical_adr_30d": 117.0,
+      "historical_retention_rate": 1.0
+    },
+    "business_assumptions": {
+      "hotel_capacity": 250,
+      "price_elasticity": -1.5,
+      "minimum_price_multiplier": 0.8,
+      "maximum_price_multiplier": 1.2,
+      "price_increment": 1.0
+    }
+  },
+  {
+    "name": "Expected capacity conflict",
+    "category": "Synthetic business risk scenario",
+    "description": "Expected retained reservations exceed assumed hotel capacity. Pricing requires operational intervention.",
+    "user_inputs": {
+      "stay_date": "2017-05-31",
+      "rooms_on_books": 280,
+      "historical_demand_7d": 206.85714285714286,
+      "historical_demand_30d": 197.13333333333333,
+      "historical_adr_30d": 117.0,
+      "historical_retention_rate": 1.0
+    },
+    "business_assumptions": {
+      "hotel_capacity": 250,
+      "price_elasticity": -1.5,
+      "minimum_price_multiplier": 0.8,
+      "maximum_price_multiplier": 1.2,
+      "price_increment": 1.0
+    }
+  },
+  {
+    "name": "Price-insensitive demand",
+    "category": "Synthetic assumption scenario",
+    "description": "Explore relatively weak hypothetical demand responsiveness to price changes.",
+    "user_inputs": {
+      "stay_date": "2017-05-31",
+      "rooms_on_books": 200,
+      "historical_demand_7d": 206.85714285714286,
+      "historical_demand_30d": 197.13333333333333,
+      "historical_adr_30d": 117.0,
+      "historical_retention_rate": 0.8437854603222634
+    },
+    "business_assumptions": {
+      "hotel_capacity": 250,
+      "price_elasticity": -0.5,
+      "minimum_price_multiplier": 0.8,
+      "maximum_price_multiplier": 1.2,
+      "price_increment": 1.0
+    }
+  },
+  {
+    "name": "Unit-elastic demand",
+    "category": "Synthetic assumption scenario",
+    "description": "Explore unit elasticity, where unconstrained incremental revenue may remain constant across candidate prices.",
+    "user_inputs": {
+      "stay_date": "2017-05-31",
+      "rooms_on_books": 200,
+      "historical_demand_7d": 206.85714285714286,
+      "historical_demand_30d": 197.13333333333333,
+      "historical_adr_30d": 117.0,
+      "historical_retention_rate": 0.8437854603222634
+    },
+    "business_assumptions": {
+      "hotel_capacity": 250,
+      "price_elasticity": -1.0,
+      "minimum_price_multiplier": 0.8,
+      "maximum_price_multiplier": 1.2,
+      "price_increment": 1.0
+    }
+  },
+  {
+    "name": "Fixed-price policy",
+    "category": "Synthetic boundary scenario",
+    "description": "Both price guardrails equal the reference price. No price adjustment is permitted.",
+    "user_inputs": {
+      "stay_date": "2017-05-31",
+      "rooms_on_books": 200,
+      "historical_demand_7d": 206.85714285714286,
+      "historical_demand_30d": 197.13333333333333,
+      "historical_adr_30d": 117.0,
+      "historical_retention_rate": 0.8437854603222634
+    },
+    "business_assumptions": {
+      "hotel_capacity": 250,
+      "price_elasticity": -1.5,
+      "minimum_price_multiplier": 1.0,
+      "maximum_price_multiplier": 1.0,
+      "price_increment": 1.0
+    }
+  },
+  {
+    "name": "Historical predictor support warning",
+    "category": "Synthetic model risk scenario",
+    "description": "Historical ADR exceeds the model's observed training range. The request requires additional human review.",
+    "user_inputs": {
+      "stay_date": "2017-05-31",
+      "rooms_on_books": 200,
+      "historical_demand_7d": 206.85714285714286,
+      "historical_demand_30d": 197.13333333333333,
+      "historical_adr_30d": 150.0,
+      "historical_retention_rate": 0.8437854603222634
+    },
+    "business_assumptions": {
+      "hotel_capacity": 250,
+      "price_elasticity": -1.5,
+      "minimum_price_multiplier": 0.8,
+      "maximum_price_multiplier": 1.2,
+      "price_increment": 1.0
+    }
+  }
+]

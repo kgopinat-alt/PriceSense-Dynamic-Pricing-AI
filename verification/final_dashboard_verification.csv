@@ -1,0 +1,13 @@
+Test,Status
+Application initializes successfully,PASS
+Reference recommended price,PASS
+Reference simulated revenue uplift,PASS
+Inventory-constrained recommendation,PASS
+Sales respect available inventory,PASS
+Sold-out recommendation blocked,PASS
+Custom capacity accepted,PASS
+Invalid input displays error,PASS
+Invalid submission clears stale results,PASS
+Application recovers after invalid input,PASS
+Human pricing approval required,PASS
+Automatic price execution prohibited,PASS

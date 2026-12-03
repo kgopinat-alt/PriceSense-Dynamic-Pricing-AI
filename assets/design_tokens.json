@@ -1,0 +1,22 @@
+{
+  "brand_name": "PriceSense",
+  "brand_category": "Hotel Revenue Intelligence",
+  "tagline": "Forecast smarter. Price confidently.",
+  "primary": "#14283E",
+  "primary_dark": "#0B1728",
+  "accent": "#0D9488",
+  "accent_light": "#CCFBF1",
+  "background": "#F0F4F8",
+  "surface": "#FFFFFF",
+  "text_primary": "#14283E",
+  "text_secondary": "#475569",
+  "border": "#DCE4ED",
+  "success": "#15803D",
+  "warning": "#92400E",
+  "error": "#B91C1C",
+  "info": "#1D4ED8",
+  "radius_small": "8px",
+  "radius_medium": "14px",
+  "radius_large": "20px",
+  "font_family": "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+}
