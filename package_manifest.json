@@ -52,8 +52,8 @@
     },
     {
       "path": "app.py",
-      "size_bytes": 19306,
-      "sha256": "768206d859799141bca3495f27ebbd7c9d1e06f34a12f279e9a9d75b56ddf5f0"
+      "size_bytes": 27295,
+      "sha256": "990512430886f055b44a98aded2ee7c890c62487fffbf8f5c5849a17863c8db1"
     },
     {
       "path": "assets/business_scenario_catalog.json",
