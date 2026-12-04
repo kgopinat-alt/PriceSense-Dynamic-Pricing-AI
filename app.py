@@ -1,8 +1,7 @@
-from datetime import date, timedelta
 from pathlib import Path
 import logging
 import sys
-
+from datetime import date, timedelta
 import plotly.graph_objects as go
 import streamlit as st
 
