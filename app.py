@@ -47,26 +47,26 @@ CUSTOM_CSS = (
     "    color: #0F172A;\n"
     "}\n"
     ".block-container { max-width: 1380px; padding: 1.5rem 2.25rem 1.75rem 2.25rem; }\n"
-    "/* Hide extra subtitle/pills in Section 2.1 header */\n"
+    "/* Hide extra subtitle/pills in Section 2.1 fallback header */\n"
     ".ps-header-subtitle, .ps-header-badges, .ps-badge-row, .header-subtitle, .header-badges,\n"
     ".ps-pill, .ps-badge, .pill, .badge, [data-testid='stBadge'],\n"
     ".ps-header span[class*='pill'], .ps-header span[class*='badge'],\n"
     ".ps-header div[class*='pill'], .ps-header div[class*='badge'] {\n"
     "    display: none !important;\n"
     "}\n"
-    "/* Right-Aligned Section 2.1 Header Logo with White Border */\n"
-    ".ps-logo-frame {\n"
+    "/* Section 2.1 Logo as Primary Header */\n"
+    ".ps-header-logo-wrap {\n"
     "    display: flex;\n"
-    "    justify-content: flex-end;\n"
     "    align-items: center;\n"
-    "    height: 100%;\n"
+    "    justify-content: flex-start;\n"
+    "    margin-bottom: 1.15rem;\n"
     "}\n"
-    ".ps-logo-frame img {\n"
-    "    max-height: 64px;\n"
+    ".ps-header-logo-wrap img {\n"
+    "    max-height: 76px;\n"
     "    width: auto;\n"
     "    border: 3px solid #FFFFFF;\n"
-    "    border-radius: 10px;\n"
-    "    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);\n"
+    "    border-radius: 12px;\n"
+    "    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.10);\n"
     "    background-color: #FFFFFF;\n"
     "    object-fit: contain;\n"
     "}\n"
@@ -468,25 +468,20 @@ if submitted:
 # ------------------------------------------------------------
 # Header & Executive Canvas
 # ------------------------------------------------------------
-header_sig = inspect.signature(render_header)
-header_kwargs = {}
-for param_name in header_sig.parameters:
-    if param_name == "subtitle":
-        header_kwargs["subtitle"] = ""
-    elif param_name in ("badges", "pills", "tags"):
-        header_kwargs[param_name] = []
-
 logo_uri = get_logo_data_uri()
 if logo_uri:
-    hdr_left, hdr_right = st.columns([4.5, 1], vertical_alignment="center")
-    with hdr_left:
-        render_header(**header_kwargs)
-    with hdr_right:
-        st.markdown(
-            f"<div class='ps-logo-frame'><img src='{logo_uri}' alt='PriceSense Logo' /></div>",
-            unsafe_allow_html=True,
-        )
+    st.markdown(
+        f"<div class='ps-header-logo-wrap'><img src='{logo_uri}' alt='PriceSense' /></div>",
+        unsafe_allow_html=True,
+    )
 else:
+    header_sig = inspect.signature(render_header)
+    header_kwargs = {}
+    for param_name in header_sig.parameters:
+        if param_name == "subtitle":
+            header_kwargs["subtitle"] = ""
+        elif param_name in ("badges", "pills", "tags"):
+            header_kwargs[param_name] = []
     render_header(**header_kwargs)
 
 if st.session_state.simple_error:
