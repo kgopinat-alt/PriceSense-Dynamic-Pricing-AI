@@ -1,8 +1,9 @@
-from datetime import date, timedelta
 from pathlib import Path
+import inspect
 import logging
+import math
 import sys
-
+from datetime import date, timedelta
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -36,217 +37,112 @@ base_css_path = ROOT / "assets" / "styles.css"
 if base_css_path.is_file():
     load_styles(base_css_path)
 
-st.markdown(
-    """
-<style>
-/* Main Executive Canvas */
-.stApp {
-    background-color: #F4F7FA;
-    color: #0F172A;
-}
-.block-container {
-    max-width: 1380px;
-    padding-top: 1.5rem;
-    padding-bottom: 1.75rem;
-    padding-left: 2.25rem;
-    padding-right: 2.25rem;
-}
-
-/* Distinct Deep-Navy Control Rail (Sidebar) */
-section[data-testid="stSidebar"] {
-    background-color: #0F233C;
-    border-right: 1px solid #1E3A5F;
-}
-section[data-testid="stSidebar"] .block-container {
-    padding-top: 1.35rem;
-    padding-left: 1.15rem;
-    padding-right: 1.15rem;
-}
-
-/* Keep Sidebar Collapse & Expand Buttons Crisp at Rest and on Hover */
-[data-testid="stSidebarHeader"] button,
-[data-testid="stSidebarCollapseButton"] button,
-[data-testid="collapsedControl"] button {
-    opacity: 1 !important;
-    visibility: visible !important;
-    color: #F8FAFC !important;
-    background-color: rgba(255, 255, 255, 0.14) !important;
-    border: 1px solid rgba(255, 255, 255, 0.28) !important;
-    border-radius: 6px !important;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-[data-testid="stSidebarHeader"] button svg,
-[data-testid="stSidebarCollapseButton"] button svg,
-[data-testid="collapsedControl"] button svg {
-    fill: #F8FAFC !important;
-    color: #F8FAFC !important;
-}
-[data-testid="stSidebarHeader"] button:hover,
-[data-testid="stSidebarCollapseButton"] button:hover,
-[data-testid="collapsedControl"] button:hover {
-    background-color: #0D9488 !important;
-    border-color: #2DD4BF !important;
-    color: #FFFFFF !important;
-}
-[data-testid="stSidebarHeader"] button:hover svg,
-[data-testid="stSidebarCollapseButton"] button:hover svg,
-[data-testid="collapsedControl"] button:hover svg {
-    fill: #FFFFFF !important;
-    color: #FFFFFF !important;
-}
-
-/* Sidebar Typography & Cards */
-section[data-testid="stSidebar"] h1,
-section[data-testid="stSidebar"] h2,
-section[data-testid="stSidebar"] h3,
-section[data-testid="stSidebar"] p,
-section[data-testid="stSidebar"] label,
-section[data-testid="stSidebar"] .stMarkdown,
-section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {
-    color: #F1F5F9 !important;
-}
-section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {
-    color: #94A3B8 !important;
-}
-section[data-testid="stSidebar"] [data-testid="stForm"] {
-    border: 1px solid #23436B;
-    background-color: #152D4B;
-    border-radius: 10px;
-    padding: 0.85rem;
-}
-section[data-testid="stSidebar"] [data-testid="stExpander"] {
-    background-color: #102540;
-    border: 1px solid #264973;
-    border-radius: 8px;
-}
-section[data-testid="stSidebar"] [data-testid="stExpander"] summary,
-section[data-testid="stSidebar"] [data-testid="stExpander"] summary p {
-    color: #E2E8F0 !important;
-}
-
-/* Crisp White Inputs with Dark Text Inside the Navy Sidebar */
-section[data-testid="stSidebar"] input,
-section[data-testid="stSidebar"] [data-baseweb="select"] > div {
-    background-color: #FFFFFF !important;
-    color: #0F172A !important;
-}
-
-/* Primary Hero Decision Row (Recommended Price + Action) */
-.ps-hero-decision {
-    background: #FFFFFF;
-    border: 1px solid #CBD5E1;
-    border-radius: 12px;
-    padding: 1.25rem 1.5rem;
-    margin-bottom: 0.9rem;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    height: 100%;
-}
-.ps-hero-decision-accent {
-    border-left: 6px solid #0D9488;
-    background: linear-gradient(135deg, #FFFFFF 0%, #F0FDFA 100%);
-}
-.ps-hero-decision-hold {
-    border-left: 6px solid #D97706;
-    background: linear-gradient(135deg, #FFFFFF 0%, #FFFBEB 100%);
-}
-.ps-hero-label {
-    font-size: 0.8rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: #475569;
-    margin-bottom: 0.25rem;
-}
-.ps-hero-price {
-    font-size: 2.65rem;
-    font-weight: 800;
-    line-height: 1.1;
-    color: #0F233C;
-    letter-spacing: -0.025em;
-}
-.ps-hero-delta {
-    font-size: 0.92rem;
-    font-weight: 600;
-    color: #0D9488;
-    margin-top: 0.35rem;
-}
-.ps-hero-delta-muted {
-    font-size: 0.9rem;
-    font-weight: 500;
-    color: #64748B;
-    margin-top: 0.35rem;
-}
-.ps-action-title {
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: #0F233C;
-    margin-bottom: 0.35rem;
-}
-.ps-action-body {
-    font-size: 0.94rem;
-    color: #334155;
-    line-height: 1.45;
-}
-.ps-action-meta {
-    font-size: 0.82rem;
-    color: #64748B;
-    margin-top: 0.6rem;
-    padding-top: 0.55rem;
-    border-top: 1px solid #E2E8F0;
-}
-
-/* Supporting KPI Metric Cards */
-[data-testid="stMetric"] {
-    background-color: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    border-radius: 10px;
-    padding: 0.95rem 1.1rem;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-}
-[data-testid="stMetricLabel"] {
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: #475569;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-}
-[data-testid="stMetricValue"] {
-    font-size: 1.7rem;
-    font-weight: 700;
-    color: #0F233C;
-}
-
-/* Chart Card Titles */
-.ps-card-header {
-    font-size: 0.98rem;
-    font-weight: 700;
-    color: #0F233C;
-    margin-bottom: 0.15rem;
-}
-.ps-card-sub {
-    font-size: 0.82rem;
-    color: #64748B;
-    margin-bottom: 0.55rem;
-}
-
-/* Primary Button Styling */
-button[kind="primary"] {
-    background-color: #0D9488 !important;
-    border-color: #0D9488 !important;
-    color: #FFFFFF !important;
-    font-weight: 600 !important;
-}
-button[kind="primary"]:hover {
-    background-color: #0F766E !important;
-    border-color: #0F766E !important;
-}
-</style>
-""",
-    unsafe_allow_html=True,
+CUSTOM_CSS = (
+    "<style>\n"
+    ".stApp { background-color: #F4F7FA; color: #0F172A; }\n"
+    ".block-container { max-width: 1380px; padding: 1.5rem 2.25rem 1.75rem 2.25rem; }\n"
+    "/* Hide extra subtitle/pills in Section 2.1 header */\n"
+    ".ps-header-subtitle, .ps-header-badges, .ps-badge-row, .header-subtitle, .header-badges { display: none !important; }\n"
+    "/* Distinct Deep-Navy Control Rail (Sidebar) */\n"
+    "section[data-testid='stSidebar'] { background-color: #0F233C; border-right: 1px solid #1E3A5F; }\n"
+    "section[data-testid='stSidebar'] .block-container { padding: 1.35rem 1.15rem; }\n"
+    "[data-testid='stSidebarHeader'] button, [data-testid='stSidebarCollapseButton'] button, [data-testid='collapsedControl'] button {\n"
+    "    opacity: 1 !important; visibility: visible !important; color: #F8FAFC !important;\n"
+    "    background-color: rgba(255, 255, 255, 0.14) !important; border: 1px solid rgba(255, 255, 255, 0.28) !important;\n"
+    "    border-radius: 6px !important; transition: background-color 0.15s ease, border-color 0.15s ease;\n"
+    "}\n"
+    "[data-testid='stSidebarHeader'] button svg, [data-testid='stSidebarCollapseButton'] button svg, [data-testid='collapsedControl'] button svg {\n"
+    "    fill: #F8FAFC !important; color: #F8FAFC !important;\n"
+    "}\n"
+    "[data-testid='stSidebarHeader'] button:hover, [data-testid='stSidebarCollapseButton'] button:hover, [data-testid='collapsedControl'] button:hover {\n"
+    "    background-color: #0D9488 !important; border-color: #2DD4BF !important; color: #FFFFFF !important;\n"
+    "}\n"
+    "[data-testid='stSidebarHeader'] button:hover svg, [data-testid='stSidebarCollapseButton'] button:hover svg, [data-testid='collapsedControl'] button:hover svg {\n"
+    "    fill: #FFFFFF !important; color: #FFFFFF !important;\n"
+    "}\n"
+    "section[data-testid='stSidebar'] h1, section[data-testid='stSidebar'] h2, section[data-testid='stSidebar'] h3,\n"
+    "section[data-testid='stSidebar'] p, section[data-testid='stSidebar'] label, section[data-testid='stSidebar'] .stMarkdown,\n"
+    "section[data-testid='stSidebar'] [data-testid='stWidgetLabel'] p { color: #F1F5F9 !important; }\n"
+    "section[data-testid='stSidebar'] [data-testid='stCaptionContainer'] p { color: #94A3B8 !important; }\n"
+    "section[data-testid='stSidebar'] [data-testid='stForm'] {\n"
+    "    border: 1px solid #23436B; background-color: #152D4B; border-radius: 10px; padding: 0.85rem;\n"
+    "}\n"
+    "section[data-testid='stSidebar'] [data-testid='stExpander'] {\n"
+    "    background-color: #102540; border: 1px solid #264973; border-radius: 8px;\n"
+    "}\n"
+    "section[data-testid='stSidebar'] [data-testid='stExpander'] summary,\n"
+    "section[data-testid='stSidebar'] [data-testid='stExpander'] summary p { color: #E2E8F0 !important; }\n"
+    "section[data-testid='stSidebar'] input, section[data-testid='stSidebar'] [data-baseweb='select'] > div {\n"
+    "    background-color: #FFFFFF !important; color: #0F172A !important;\n"
+    "}\n"
+    "/* Borderless, Transparent Focal Column for Recommended Room Price */\n"
+    ".ps-hero-price-plain {\n"
+    "    background: transparent !important;\n"
+    "    border: none !important;\n"
+    "    box-shadow: none !important;\n"
+    "    padding: 0.5rem 0.25rem;\n"
+    "    display: flex;\n"
+    "    flex-direction: column;\n"
+    "    justify-content: center;\n"
+    "    height: 100%;\n"
+    "}\n"
+    ".ps-hero-label { font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #475569; margin-bottom: 0.25rem; }\n"
+    ".ps-hero-price { font-size: 3.4rem; font-weight: 800; line-height: 1.05; color: #0F233C; letter-spacing: -0.03em; }\n"
+    ".ps-hero-delta { font-size: 0.98rem; font-weight: 600; color: #0F233C; margin-top: 0.45rem; }\n"
+    ".ps-hero-delta-muted { font-size: 0.95rem; font-weight: 500; color: #64748B; margin-top: 0.45rem; }\n"
+    "/* Recommendation-Colored Action Card */\n"
+    ".ps-action-card {\n"
+    "    border-radius: 12px;\n"
+    "    padding: 1.25rem 1.5rem;\n"
+    "    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);\n"
+    "    display: flex;\n"
+    "    flex-direction: column;\n"
+    "    justify-content: center;\n"
+    "    height: 100%;\n"
+    "    border: 1px solid;\n"
+    "    border-left-width: 6px;\n"
+    "}\n"
+    ".ps-action-increase {\n"
+    "    background: linear-gradient(135deg, #F0FDFA 0%, #CCFBF1 100%);\n"
+    "    border-color: #99F6E4;\n"
+    "    border-left-color: #0D9488;\n"
+    "}\n"
+    ".ps-action-increase .ps-hero-label, .ps-action-increase .ps-action-title { color: #115E59; }\n"
+    ".ps-action-decrease {\n"
+    "    background: linear-gradient(135deg, #F0F9FF 0%, #E0F2FE 100%);\n"
+    "    border-color: #BAE6FD;\n"
+    "    border-left-color: #0284C7;\n"
+    "}\n"
+    ".ps-action-decrease .ps-hero-label, .ps-action-decrease .ps-action-title { color: #075985; }\n"
+    ".ps-action-neutral {\n"
+    "    background: linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%);\n"
+    "    border-color: #CBD5E1;\n"
+    "    border-left-color: #475569;\n"
+    "}\n"
+    ".ps-action-neutral .ps-hero-label, .ps-action-neutral .ps-action-title { color: #1E293B; }\n"
+    ".ps-action-hold {\n"
+    "    background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%);\n"
+    "    border-color: #FDE68A;\n"
+    "    border-left-color: #D97706;\n"
+    "}\n"
+    ".ps-action-hold .ps-hero-label, .ps-action-hold .ps-action-title { color: #92400E; }\n"
+    ".ps-action-title { font-size: 1.28rem; font-weight: 700; margin-bottom: 0.35rem; }\n"
+    ".ps-action-body { font-size: 0.95rem; color: #1E293B; line-height: 1.45; }\n"
+    ".ps-action-meta { font-size: 0.82rem; color: #475569; margin-top: 0.65rem; padding-top: 0.55rem; border-top: 1px solid rgba(15, 23, 42, 0.1); }\n"
+    "/* Supporting KPI Metric Cards */\n"
+    "[data-testid='stMetric'] {\n"
+    "    background-color: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 10px;\n"
+    "    padding: 0.95rem 1.1rem; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);\n"
+    "}\n"
+    "[data-testid='stMetricLabel'] { font-size: 0.8rem; font-weight: 600; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; }\n"
+    "[data-testid='stMetricValue'] { font-size: 1.7rem; font-weight: 700; color: #0F233C; }\n"
+    ".ps-card-header { font-size: 0.98rem; font-weight: 700; color: #0F233C; margin-bottom: 0.15rem; }\n"
+    ".ps-card-sub { font-size: 0.82rem; color: #64748B; margin-bottom: 0.55rem; }\n"
+    "button[kind='primary'] { background-color: #0D9488 !important; border-color: #0D9488 !important; color: #FFFFFF !important; font-weight: 600 !important; }\n"
+    "button[kind='primary']:hover { background-color: #0F766E !important; border-color: #0F766E !important; }\n"
+    "</style>"
 )
+st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
 
 
 def number(value):
@@ -255,6 +151,21 @@ def number(value):
 
 def percent(value):
     return "N/A" if value is None else f"{value:+.2f}%"
+
+
+def whole_rooms_floor(value):
+    """Formats room counts as whole numbers, always rounding down."""
+    return "N/A" if value is None else f"{math.floor(float(value)):,d}"
+
+
+def get_action_theme_class(actionable: bool, price_change_pct) -> str:
+    if not actionable:
+        return "ps-action-hold"
+    if price_change_pct is not None and price_change_pct > 1e-6:
+        return "ps-action-increase"
+    if price_change_pct is not None and price_change_pct < -1e-6:
+        return "ps-action-decrease"
+    return "ps-action-neutral"
 
 
 # ------------------------------------------------------------
@@ -293,7 +204,7 @@ with st.sidebar:
             value=int(u["rooms_on_books"]),
             step=1,
             key=f"rooms_{preset_name}",
-            help="Confirmed bookings currently on the books.",
+            help="Confirmed bookings currently on the books at the 30-day decision cutoff.",
         )
 
         c_adr, c_cap = st.columns(2)
@@ -305,7 +216,7 @@ with st.sidebar:
             step=1.0,
             format="%.2f",
             key=f"adr_{preset_name}",
-            help="Historical 30-day Average Daily Rate.",
+            help="Historical 30-day Average Daily Rate used as the baseline reference price.",
         )
         capacity = c_cap.number_input(
             "Capacity",
@@ -314,7 +225,7 @@ with st.sidebar:
             value=int(a["hotel_capacity"]),
             step=1,
             key=f"capacity_{preset_name}",
-            help="Total physical room count.",
+            help="Total physical room count for the property.",
         )
 
         with st.expander("Advanced Demand & Guardrails", expanded=False):
@@ -346,7 +257,7 @@ with st.sidebar:
                 step=0.1,
                 format="%.2f",
                 key=f"elasticity_{preset_name}",
-                help="Price elasticity of incremental demand (must be <= 0).",
+                help="Price elasticity of incremental demand (must be <= 0; e.g., -1.5 means a 1% price increase lowers incremental demand by 1.5%).",
             )
 
             retention = st.slider(
@@ -356,7 +267,7 @@ with st.sidebar:
                 value=int(round(float(u["historical_retention_rate"] * 100))),
                 step=1,
                 key=f"retention_{preset_name}",
-                help="Expected share of existing reservations that materialize.",
+                help="Expected percentage of existing reservations that materialize without cancellation.",
             )
 
             minimum = st.slider(
@@ -366,7 +277,7 @@ with st.sidebar:
                 value=int(round(float(a["minimum_price_multiplier"] * 100))),
                 step=5,
                 key=f"min_{preset_name}",
-                help="Lowest permitted price as a percentage of the reference price.",
+                help="Lowest permitted candidate price as a percentage of the reference price.",
             )
 
             maximum = st.slider(
@@ -376,7 +287,7 @@ with st.sidebar:
                 value=int(round(float(a["maximum_price_multiplier"] * 100))),
                 step=5,
                 key=f"max_{preset_name}",
-                help="Highest permitted price as a percentage of the reference price.",
+                help="Highest permitted candidate price as a percentage of the reference price.",
             )
 
             increment = st.number_input(
@@ -387,6 +298,7 @@ with st.sidebar:
                 step=0.50,
                 format="%.2f",
                 key=f"increment_{preset_name}",
+                help="Currency step size between evaluated candidate prices within the guardrail band.",
             )
 
         submitted = st.form_submit_button(
@@ -452,9 +364,17 @@ if should_run:
 
 
 # ------------------------------------------------------------
-# 4. Section 2.1 Header & Executive Canvas
+# 4. Section 2.1 Header (Cleaned) & Executive Canvas
 # ------------------------------------------------------------
-render_header()
+header_sig = inspect.signature(render_header)
+header_kwargs = {}
+for param_name in header_sig.parameters:
+    if param_name == "subtitle":
+        header_kwargs["subtitle"] = ""
+    elif param_name in ("badges", "pills", "tags"):
+        header_kwargs[param_name] = []
+
+render_header(**header_kwargs)
 
 if st.session_state.simple_error:
     st.error(st.session_state.simple_error)
@@ -466,81 +386,70 @@ if result is not None:
     rec = result["recommendation"]
     actionable = bool(k["actionable_recommendation"])
     decision_date = (stay_date - timedelta(days=30)).isoformat()
+    action_theme = get_action_theme_class(actionable, k.get("price_change_pct"))
 
     # ------------------------------------------------------------
-    # Top Focal Row: Big Recommended Price (Left) + Action (Right)
+    # Top Focal Row: Borderless Large Recommended Price + Colored Action
     # ------------------------------------------------------------
-    hero_left, hero_right = st.columns([1, 1.45], gap="medium")
+    hero_left, hero_right = st.columns([1, 1.45], gap="large")
 
     with hero_left:
         if actionable:
-            st.markdown(
-                f"""
-<div class="ps-hero-decision ps-hero-decision-accent">
-  <div class="ps-hero-label">Recommended Room Price</div>
-  <div class="ps-hero-price">{number(k['recommended_price'])}</div>
-  <div class="ps-hero-delta">
-    {percent(k['price_change_pct'])} vs. reference ({number(k['reference_price'])})
-  </div>
-</div>
-""",
-                unsafe_allow_html=True,
+            left_html = (
+                "<div class='ps-hero-price-plain'>"
+                "<div class='ps-hero-label'>Recommended Room Price</div>"
+                f"<div class='ps-hero-price'>{number(k['recommended_price'])}</div>"
+                f"<div class='ps-hero-delta'>{percent(k['price_change_pct'])} vs. reference ({number(k['reference_price'])})</div>"
+                "</div>"
             )
         else:
-            st.markdown(
-                f"""
-<div class="ps-hero-decision ps-hero-decision-hold">
-  <div class="ps-hero-label">Recommended Room Price</div>
-  <div class="ps-hero-price">No Action</div>
-  <div class="ps-hero-delta-muted">
-    Reference rate: {number(k['reference_price'])}
-  </div>
-</div>
-""",
-                unsafe_allow_html=True,
+            left_html = (
+                "<div class='ps-hero-price-plain'>"
+                "<div class='ps-hero-label'>Recommended Room Price</div>"
+                "<div class='ps-hero-price'>No Action</div>"
+                f"<div class='ps-hero-delta-muted'>Reference rate: {number(k['reference_price'])}</div>"
+                "</div>"
             )
+        st.markdown(left_html, unsafe_allow_html=True)
 
     with hero_right:
         if actionable:
-            st.markdown(
-                f"""
-<div class="ps-hero-decision">
-  <div class="ps-hero-label">Recommended Pricing Action</div>
-  <div class="ps-action-title">{rec['recommended_action']}</div>
-  <div class="ps-action-body">
-    Adjust room rate from <strong>{number(k['reference_price'])}</strong> to
-    <strong>{number(k['recommended_price'])}</strong> ({percent(k['price_change_pct'])})
-    within policy guardrails ({number(rec.get('minimum_permitted_price'))}–{number(rec.get('maximum_permitted_price'))}).
-  </div>
-  <div class="ps-action-meta">
-    Scenario: <strong>{st.session_state.simple_scenario}</strong> &bull;
-    Stay Date: <strong>{stay_date.isoformat()}</strong> &bull;
-    Decision Cutoff: <strong>{decision_date}</strong>
-  </div>
-</div>
-""",
-                unsafe_allow_html=True,
+            right_html = (
+                f"<div class='ps-action-card {action_theme}'>"
+                "<div class='ps-hero-label'>Recommended Pricing Action</div>"
+                f"<div class='ps-action-title'>{rec['recommended_action']}</div>"
+                "<div class='ps-action-body'>"
+                f"Adjust room rate from <strong>{number(k['reference_price'])}</strong> to "
+                f"<strong>{number(k['recommended_price'])}</strong> ({percent(k['price_change_pct'])}) "
+                f"within policy guardrails ({number(rec.get('minimum_permitted_price'))}&ndash;{number(rec.get('maximum_permitted_price'))})."
+                "</div>"
+                "<div class='ps-action-meta'>"
+                f"Scenario: <strong>{st.session_state.simple_scenario}</strong> &bull; "
+                f"Stay Date: <strong>{stay_date.isoformat()}</strong> &bull; "
+                f"Decision Cutoff: <strong>{decision_date}</strong>"
+                "</div>"
+                "</div>"
             )
         else:
-            st.markdown(
-                f"""
-<div class="ps-hero-decision">
-  <div class="ps-hero-label">Decision Status</div>
-  <div class="ps-action-title">{rec['recommendation_status']}</div>
-  <div class="ps-action-body">{rec['recommendation_explanation']}</div>
-  <div class="ps-action-meta">
-    Scenario: <strong>{st.session_state.simple_scenario}</strong> &bull;
-    Stay Date: <strong>{stay_date.isoformat()}</strong> &bull;
-    Decision Cutoff: <strong>{decision_date}</strong>
-  </div>
-</div>
-""",
-                unsafe_allow_html=True,
+            right_html = (
+                f"<div class='ps-action-card {action_theme}'>"
+                "<div class='ps-hero-label'>Decision Status</div>"
+                f"<div class='ps-action-title'>{rec['recommendation_status']}</div>"
+                f"<div class='ps-action-body'>{rec['recommendation_explanation']}</div>"
+                "<div class='ps-action-meta'>"
+                f"Scenario: <strong>{st.session_state.simple_scenario}</strong> &bull; "
+                f"Stay Date: <strong>{stay_date.isoformat()}</strong> &bull; "
+                f"Decision Cutoff: <strong>{decision_date}</strong>"
+                "</div>"
+                "</div>"
             )
+        st.markdown(right_html, unsafe_allow_html=True)
 
     # ------------------------------------------------------------
-    # Second Row: Supporting Metrics (Uplift, Demand, Inventory)
+    # Divider Line Before Supporting Operational Metrics
     # ------------------------------------------------------------
+    st.divider()
+
     c1, c2, c3 = st.columns(3, gap="medium")
 
     c1.metric(
@@ -550,18 +459,21 @@ if result is not None:
         if actionable and k.get("simulated_revenue_change") is not None
         else "No rate change",
         delta_color="normal" if actionable else "off",
+        help="Projected percentage and currency change in incremental room revenue relative to holding the reference ADR.",
     )
     c2.metric(
         "Forecast Demand",
-        f"{number(k['baseline_demand'])} rooms",
-        f"80% band: {number(k['lower_demand'])}–{number(k['upper_demand'])}",
+        f"{whole_rooms_floor(k['baseline_demand'])} rooms",
+        f"80% band: {whole_rooms_floor(k['lower_demand'])}–{whole_rooms_floor(k['upper_demand'])} rooms",
         delta_color="off",
+        help="Predicted remaining incremental room demand at the reference price, rounded down to whole rooms.",
     )
     c3.metric(
         "Available Inventory",
-        f"{number(k['available_inventory'])} rooms",
+        f"{whole_rooms_floor(k['available_inventory'])} rooms",
         f"Permitted range: {number(rec.get('minimum_permitted_price'))}–{number(rec.get('maximum_permitted_price'))}",
         delta_color="off",
+        help="Net unsold rooms available after adjusting existing reservations by the expected retention rate, rounded down to whole rooms.",
     )
 
     # Risk Disclosures (if any)
@@ -583,8 +495,8 @@ if result is not None:
         with col_left:
             with st.container(border=True):
                 st.markdown(
-                    '<div class="ps-card-header">Incremental Revenue Comparison</div>'
-                    '<div class="ps-card-sub">Simulated incremental revenue at reference vs. recommended rate</div>',
+                    "<div class='ps-card-header'>Incremental Revenue Comparison</div>"
+                    "<div class='ps-card-sub'>Simulated incremental revenue at reference vs. recommended rate</div>",
                     unsafe_allow_html=True,
                 )
                 ref_rev = k["reference_incremental_revenue"]
@@ -620,8 +532,8 @@ if result is not None:
         with col_right:
             with st.container(border=True):
                 st.markdown(
-                    '<div class="ps-card-header">Candidate Price Response Curve</div>'
-                    '<div class="ps-card-sub">Simulated incremental revenue across all policy-permitted prices</div>',
+                    "<div class='ps-card-header'>Candidate Price Response Curve</div>"
+                    "<div class='ps-card-sub'>Simulated incremental revenue across all policy-permitted prices</div>",
                     unsafe_allow_html=True,
                 )
                 candidates = result["candidate_simulation"]
@@ -696,9 +608,9 @@ if result is not None:
 
     with tab_scen:
         s1, s2, s3 = st.columns(3)
-        s1.metric("Lower Demand Bound", f"{number(k['lower_demand'])} rooms")
-        s2.metric("Baseline Forecast", f"{number(k['baseline_demand'])} rooms")
-        s3.metric("Upper Demand Bound", f"{number(k['upper_demand'])} rooms")
+        s1.metric("Lower Demand Bound", f"{whole_rooms_floor(k['lower_demand'])} rooms")
+        s2.metric("Baseline Forecast", f"{whole_rooms_floor(k['baseline_demand'])} rooms")
+        s3.metric("Upper Demand Bound", f"{whole_rooms_floor(k['upper_demand'])} rooms")
         if "scenario_evaluations" in result and not result["scenario_evaluations"].empty:
             st.dataframe(
                 result["scenario_evaluations"],
