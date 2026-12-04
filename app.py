@@ -51,10 +51,10 @@ st.markdown(
     padding-right: 2.25rem;
 }
 
-/* Distinct Soft Slate Control Rail (Sidebar) */
+/* Light Ice-Blue Control Rail (Sidebar) */
 section[data-testid="stSidebar"] {
-    background-color: #EBF1F6;
-    border-right: 1px solid #CBD5E1;
+    background-color: #EEF5FC;
+    border-right: 1px solid #D6E4F2;
 }
 section[data-testid="stSidebar"] .block-container {
     padding-top: 1.35rem;
@@ -65,18 +65,19 @@ section[data-testid="stSidebar"] button[kind="header"],
 [data-testid="stSidebarCollapseButton"] button,
 [data-testid="collapsedControl"] button {
     color: #0F233C !important;
-    background-color: rgba(255, 255, 255, 0.75) !important;
+    background-color: rgba(255, 255, 255, 0.85) !important;
+    border: 1px solid #D6E4F2;
     border-radius: 6px;
 }
 section[data-testid="stSidebar"] [data-testid="stForm"] {
-    border: 1px solid #CBD5E1;
-    background-color: #F8FAFC;
+    border: 1px solid #D6E4F2;
+    background-color: #F8FBFF;
     border-radius: 10px;
     padding: 0.85rem;
 }
 section[data-testid="stSidebar"] [data-testid="stExpander"] {
     background-color: #FFFFFF;
-    border: 1px solid #CBD5E1;
+    border: 1px solid #D6E4F2;
     border-radius: 8px;
 }
 
