@@ -1,11 +1,9 @@
-import base64
-from datetime import date, timedelta
+from pathlib import Path
 import inspect
 import logging
 import math
-from pathlib import Path
 import sys
-
+from datetime import date, timedelta
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -47,29 +45,8 @@ CUSTOM_CSS = (
     "    color: #0F172A;\n"
     "}\n"
     ".block-container { max-width: 1380px; padding: 1.5rem 2.25rem 1.75rem 2.25rem; }\n"
-    "/* Hide extra subtitle/pills in Section 2.1 fallback header */\n"
-    ".ps-header-subtitle, .ps-header-badges, .ps-badge-row, .header-subtitle, .header-badges,\n"
-    ".ps-pill, .ps-badge, .pill, .badge, [data-testid='stBadge'],\n"
-    ".ps-header span[class*='pill'], .ps-header span[class*='badge'],\n"
-    ".ps-header div[class*='pill'], .ps-header div[class*='badge'] {\n"
-    "    display: none !important;\n"
-    "}\n"
-    "/* Section 2.1 Logo as Primary Header */\n"
-    ".ps-header-logo-wrap {\n"
-    "    display: flex;\n"
-    "    align-items: center;\n"
-    "    justify-content: flex-start;\n"
-    "    margin-bottom: 1.15rem;\n"
-    "}\n"
-    ".ps-header-logo-wrap img {\n"
-    "    max-height: 76px;\n"
-    "    width: auto;\n"
-    "    border: 3px solid #FFFFFF;\n"
-    "    border-radius: 12px;\n"
-    "    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.10);\n"
-    "    background-color: #FFFFFF;\n"
-    "    object-fit: contain;\n"
-    "}\n"
+    "/* Hide extra subtitle/pills in Section 2.1 header */\n"
+    ".ps-header-subtitle, .ps-header-badges, .ps-badge-row, .header-subtitle, .header-badges { display: none !important; }\n"
     "/* Distinct Deep-Navy Control Rail (Sidebar) */\n"
     "section[data-testid='stSidebar'] { background-color: #0F233C; border-right: 1px solid #1E3A5F; }\n"
     "section[data-testid='stSidebar'] .block-container { padding: 1.35rem 1.15rem; }\n"
@@ -231,42 +208,6 @@ def get_action_theme_class(actionable: bool, price_change_pct) -> str:
     if price_change_pct is not None and price_change_pct < -1e-6:
         return "ps-action-decrease"
     return "ps-action-neutral"
-
-
-def get_logo_data_uri() -> str | None:
-    """Locates the Section 2.1 logo asset and returns a base64 data URI."""
-    mime_map = {
-        ".png": "image/png",
-        ".jpg": "image/jpeg",
-        ".jpeg": "image/jpeg",
-        ".svg": "image/svg+xml",
-        ".webp": "image/webp",
-    }
-    candidate_paths = [
-        ROOT / "assets" / "logo.png",
-        ROOT / "assets" / "pricesense_logo.png",
-        ROOT / "assets" / "logo.svg",
-        ROOT / "app" / "assets" / "logo.png",
-        ROOT / "app" / "assets" / "pricesense_logo.png",
-    ]
-    for path in candidate_paths:
-        if path.is_file():
-            mime = mime_map.get(path.suffix.lower(), "image/png")
-            encoded = base64.b64encode(path.read_bytes()).decode("utf-8")
-            return f"data:{mime};base64,{encoded}"
-
-    for search_dir in (ROOT / "assets", ROOT / "app" / "assets"):
-        if search_dir.is_dir():
-            for img_path in sorted(search_dir.iterdir()):
-                if img_path.suffix.lower() in mime_map and (
-                    "logo" in img_path.stem.lower()
-                    or "2_1" in img_path.stem.lower()
-                    or "2.1" in img_path.stem.lower()
-                ):
-                    mime = mime_map[img_path.suffix.lower()]
-                    encoded = base64.b64encode(img_path.read_bytes()).decode("utf-8")
-                    return f"data:{mime};base64,{encoded}"
-    return None
 
 
 # ------------------------------------------------------------
@@ -466,23 +407,17 @@ if submitted:
 
 
 # ------------------------------------------------------------
-# Header & Executive Canvas
+#  Header & Executive Canvas
 # ------------------------------------------------------------
-logo_uri = get_logo_data_uri()
-if logo_uri:
-    st.markdown(
-        f"<div class='ps-header-logo-wrap'><img src='{logo_uri}' alt='PriceSense' /></div>",
-        unsafe_allow_html=True,
-    )
-else:
-    header_sig = inspect.signature(render_header)
-    header_kwargs = {}
-    for param_name in header_sig.parameters:
-        if param_name == "subtitle":
-            header_kwargs["subtitle"] = ""
-        elif param_name in ("badges", "pills", "tags"):
-            header_kwargs[param_name] = []
-    render_header(**header_kwargs)
+header_sig = inspect.signature(render_header)
+header_kwargs = {}
+for param_name in header_sig.parameters:
+    if param_name == "subtitle":
+        header_kwargs["subtitle"] = ""
+    elif param_name in ("badges", "pills", "tags"):
+        header_kwargs[param_name] = []
+
+render_header(**header_kwargs)
 
 if st.session_state.simple_error:
     st.error(st.session_state.simple_error)
@@ -497,7 +432,7 @@ if result is not None:
     action_theme = get_action_theme_class(actionable, k.get("price_change_pct"))
 
     # ------------------------------------------------------------
-    # Top Focal Row: Recommended Price + Colored Action
+    # Top Focal Row:  Recommended Price + Colored Action
     # ------------------------------------------------------------
     hero_left, hero_right = st.columns([1, 1.45], gap="large")
 
