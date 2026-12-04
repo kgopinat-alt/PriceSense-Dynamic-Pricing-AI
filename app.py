@@ -1,10 +1,9 @@
-from datetime import date, timedelta
 from pathlib import Path
 import inspect
 import logging
 import math
 import sys
-
+from datetime import date, timedelta
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -32,7 +31,7 @@ st.set_page_config(
 )
 
 # ------------------------------------------------------------
-# 1. Load Section 2.1 Design System & Cockpit Layout CSS
+# 1. Load Section 2.1 Design  CSS
 # ------------------------------------------------------------
 base_css_path = ROOT / "assets" / "styles.css"
 if base_css_path.is_file():
@@ -47,43 +46,28 @@ CUSTOM_CSS = (
     "/* Distinct Deep-Navy Control Rail (Sidebar) */\n"
     "section[data-testid='stSidebar'] { background-color: #0F233C; border-right: 1px solid #1E3A5F; }\n"
     "section[data-testid='stSidebar'] .block-container { padding: 1.35rem 1.15rem; }\n"
-    "/* Keep Sidebar Collapse & Expand Buttons Crisp White */\n"
+    "/* Match Sidebar Collapse Button & Tooltip Icons to 'Stay date' Label (#F1F5F9) */\n"
     "[data-testid='stSidebarHeader'] button, [data-testid='stSidebarCollapseButton'] button,\n"
     "[data-testid='stExpandSidebarButton'] button, [data-testid='collapsedControl'] button {\n"
-    "    opacity: 1 !important; visibility: visible !important; color: #FFFFFF !important;\n"
-    "    background-color: rgba(255, 255, 255, 0.16) !important; border: 1px solid rgba(255, 255, 255, 0.35) !important;\n"
-    "    border-radius: 6px !important; transition: background-color 0.15s ease, border-color 0.15s ease;\n"
+    "    color: #F1F5F9 !important;\n"
     "}\n"
     "[data-testid='stSidebarHeader'] button svg, [data-testid='stSidebarCollapseButton'] button svg,\n"
     "[data-testid='stExpandSidebarButton'] button svg, [data-testid='collapsedControl'] button svg {\n"
-    "    fill: #FFFFFF !important; stroke: #FFFFFF !important; color: #FFFFFF !important;\n"
+    "    fill: #F1F5F9 !important;\n"
+    "    stroke: #F1F5F9 !important;\n"
+    "    color: #F1F5F9 !important;\n"
     "}\n"
-    "[data-testid='stSidebarHeader'] button:hover, [data-testid='stSidebarCollapseButton'] button:hover,\n"
-    "[data-testid='stExpandSidebarButton'] button:hover, [data-testid='collapsedControl'] button:hover {\n"
-    "    background-color: #0D9488 !important; border-color: #2DD4BF !important; color: #FFFFFF !important;\n"
-    "}\n"
-    "/* Crisp White Tooltip (?) Icons in the Dark Navy Sidebar */\n"
     "section[data-testid='stSidebar'] [data-testid='stTooltipIcon'],\n"
-    "section[data-testid='stSidebar'] [data-testid='stTooltipHoverTarget'] {\n"
-    "    color: #FFFFFF !important;\n"
-    "    opacity: 0.92 !important;\n"
-    "}\n"
+    "section[data-testid='stSidebar'] [data-testid='stTooltipHoverTarget'],\n"
     "section[data-testid='stSidebar'] [data-testid='stTooltipIcon'] svg,\n"
     "section[data-testid='stSidebar'] [data-testid='stTooltipHoverTarget'] svg {\n"
-    "    fill: #FFFFFF !important;\n"
-    "    stroke: #FFFFFF !important;\n"
-    "    color: #FFFFFF !important;\n"
+    "    color: #F1F5F9 !important;\n"
+    "    fill: #F1F5F9 !important;\n"
+    "    stroke: #F1F5F9 !important;\n"
     "}\n"
-    "section[data-testid='stSidebar'] [data-testid='stTooltipIcon']:hover svg,\n"
-    "section[data-testid='stSidebar'] [data-testid='stTooltipHoverTarget']:hover svg {\n"
-    "    fill: #5EEAD4 !important;\n"
-    "    stroke: #5EEAD4 !important;\n"
-    "    color: #5EEAD4 !important;\n"
-    "}\n"
-    "/* Keep Collapsed Sidebar Re-Open Button Visible Against the Light Main Canvas */\n"
-    "[data-testid='stExpandSidebarButton'] button, [data-testid='collapsedControl'] button {\n"
-    "    background-color: #0F233C !important;\n"
-    "    border-color: #1E3A5F !important;\n"
+    "/* Keep Tooltip Popover Text Dark & Readable on White Background */\n"
+    "div[data-baseweb='tooltip'], div[data-baseweb='tooltip'] * {\n"
+    "    color: #0F172A !important;\n"
     "}\n"
     "/* Sidebar Typography & Cards */\n"
     "section[data-testid='stSidebar'] h1, section[data-testid='stSidebar'] h2, section[data-testid='stSidebar'] h3,\n"
@@ -196,7 +180,7 @@ def get_action_theme_class(actionable: bool, price_change_pct) -> str:
 
 
 # ------------------------------------------------------------
-# 2. Left Control Rail (Deep Navy Sidebar)
+# Left SideBar
 # ------------------------------------------------------------
 default_stay_date = date.today() + timedelta(days=30)
 
@@ -345,17 +329,14 @@ with st.sidebar:
 
 
 # ------------------------------------------------------------
-# 3. Execution State (Auto-Run Default on First Load)
+# Execution State (Wait Until User Clicks Analyze & Optimize)
 # ------------------------------------------------------------
 if "simple_result" not in st.session_state:
     st.session_state.simple_result = None
     st.session_state.simple_error = None
     st.session_state.simple_scenario = None
-    should_run = True
-else:
-    should_run = submitted
 
-if should_run:
+if submitted:
     st.session_state.simple_result = None
     st.session_state.simple_error = None
     st.session_state.simple_scenario = None
@@ -395,7 +376,7 @@ if should_run:
 
 
 # ------------------------------------------------------------
-# 4. Section 2.1 Header (Cleaned) & Executive Canvas
+# Header & Executive Canvas
 # ------------------------------------------------------------
 header_sig = inspect.signature(render_header)
 header_kwargs = {}
@@ -665,6 +646,13 @@ if result is not None:
             "- **Horizon & Scope:** 30-day advance booking cutoff calibrated on City Hotel historical demand.\n"
             "- **Assumptions:** Price elasticity is user-specified rather than causally estimated from price experiments.\n"
             "- **Execution Policy:** Academic decision-support prototype; no automatic PMS/CRS rate execution."
+        )
+
+else:
+    if not st.session_state.simple_error:
+        st.info(
+            "Configure your stay parameters and scenario assumptions in the sidebar, "
+            "then click **Analyze & Optimize** to generate a pricing recommendation."
         )
 
 # ------------------------------------------------------------
