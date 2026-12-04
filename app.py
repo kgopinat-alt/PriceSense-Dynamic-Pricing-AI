@@ -31,7 +31,7 @@ st.set_page_config(
 )
 
 # ------------------------------------------------------------
-# 1. Load Section 2.1 Design CSS
+# Load Section 2.1 Design CSS
 # ------------------------------------------------------------
 base_css_path = ROOT / "assets" / "styles.css"
 if base_css_path.is_file():
@@ -39,75 +39,85 @@ if base_css_path.is_file():
 
 CUSTOM_CSS = (
     "<style>\n"
-    "/* Theme-Adaptive Main Canvas using Streamlit CSS Variables */\n"
+    "/* Fixed Executive Light Canvas */\n"
     ".stApp {\n"
-    "    background-color: var(--background-color);\n"
-    "    color: var(--text-color);\n"
+    "    background-color: #F4F7FA;\n"
+    "    color: #0F172A;\n"
     "}\n"
     ".block-container { max-width: 1380px; padding: 1.5rem 2.25rem 1.75rem 2.25rem; }\n"
-    "/* Hide extra subtitle/pills & adapt header title to Light/Dark mode */\n"
+    "/* Hide extra subtitle/pills in Section 2.1 header */\n"
     ".ps-header-subtitle, .ps-header-badges, .ps-badge-row, .header-subtitle, .header-badges { display: none !important; }\n"
-    ".ps-header h1, .ps-header-title { color: var(--text-color) !important; }\n"
-    "/* Theme-Adaptive Control Rail (Sidebar) */\n"
-    "section[data-testid='stSidebar'] {\n"
-    "    background-color: var(--secondary-background-color);\n"
-    "    border-right: 1px solid color-mix(in srgb, var(--text-color) 14%, transparent);\n"
-    "}\n"
+    "/* Distinct Deep-Navy Control Rail (Sidebar) */\n"
+    "section[data-testid='stSidebar'] { background-color: #0F233C; border-right: 1px solid #1E3A5F; }\n"
     "section[data-testid='stSidebar'] .block-container { padding: 1.35rem 1.15rem; }\n"
-    "/* Sidebar Collapse & Re-Open Buttons (Theme-Adaptive) */\n"
-    "[data-testid='stSidebarHeader'] button, [data-testid='stSidebarCollapseButton'] button,\n"
-    "[data-testid='stExpandSidebarButton'] button, [data-testid='collapsedControl'] button {\n"
+    "/* Sidebar Collapse Button (Inside Dark Navy Rail) */\n"
+    "section[data-testid='stSidebar'] [data-testid='stSidebarHeader'] button,\n"
+    "section[data-testid='stSidebar'] [data-testid='stSidebarCollapseButton'] button {\n"
     "    opacity: 1 !important;\n"
     "    visibility: visible !important;\n"
-    "    color: var(--text-color) !important;\n"
-    "    background-color: color-mix(in srgb, var(--text-color) 8%, transparent) !important;\n"
-    "    border: 1px solid color-mix(in srgb, var(--text-color) 20%, transparent) !important;\n"
+    "    color: #F1F5F9 !important;\n"
+    "    background-color: rgba(255, 255, 255, 0.12) !important;\n"
+    "    border: 1px solid rgba(241, 245, 249, 0.25) !important;\n"
     "    border-radius: 6px !important;\n"
     "}\n"
-    "[data-testid='stSidebarHeader'] button:hover, [data-testid='stSidebarCollapseButton'] button:hover,\n"
-    "[data-testid='stExpandSidebarButton'] button:hover, [data-testid='collapsedControl'] button:hover {\n"
-    "    background-color: color-mix(in srgb, var(--text-color) 16%, transparent) !important;\n"
-    "    border-color: color-mix(in srgb, var(--text-color) 35%, transparent) !important;\n"
+    "section[data-testid='stSidebar'] [data-testid='stSidebarHeader'] button:hover,\n"
+    "section[data-testid='stSidebar'] [data-testid='stSidebarCollapseButton'] button:hover {\n"
+    "    background-color: rgba(255, 255, 255, 0.24) !important;\n"
+    "    border-color: #F1F5F9 !important;\n"
     "}\n"
-    "[data-testid='stSidebarHeader'] button svg, [data-testid='stSidebarCollapseButton'] button svg,\n"
-    "[data-testid='stExpandSidebarButton'] button svg, [data-testid='collapsedControl'] button svg {\n"
-    "    color: var(--text-color) !important;\n"
+    "section[data-testid='stSidebar'] [data-testid='stSidebarHeader'] button svg,\n"
+    "section[data-testid='stSidebar'] [data-testid='stSidebarCollapseButton'] button svg {\n"
+    "    color: #F1F5F9 !important;\n"
     "    fill: currentColor !important;\n"
     "}\n"
-    "/* Crisp '?' Tooltip Icons in Sidebar (Theme-Adaptive & Stroke-Only) */\n"
+    "/* Re-Open Sidebar Button (Visible on Light Main Canvas When Collapsed) */\n"
+    "[data-testid='stExpandSidebarButton'] button,\n"
+    "[data-testid='collapsedControl'] button {\n"
+    "    opacity: 1 !important;\n"
+    "    visibility: visible !important;\n"
+    "    color: #F1F5F9 !important;\n"
+    "    background-color: #0F233C !important;\n"
+    "    border: 1px solid #1E3A5F !important;\n"
+    "    border-radius: 6px !important;\n"
+    "}\n"
+    "[data-testid='stExpandSidebarButton'] button svg,\n"
+    "[data-testid='collapsedControl'] button svg {\n"
+    "    color: #F1F5F9 !important;\n"
+    "    fill: currentColor !important;\n"
+    "}\n"
+    "/* Crisp '?' Tooltip Icons in Sidebar (Stroke-Only so '?' Stays Visible) */\n"
     "section[data-testid='stSidebar'] [data-testid='stTooltipIcon'],\n"
     "section[data-testid='stSidebar'] [data-testid='stTooltipHoverTarget'] {\n"
-    "    color: var(--text-color) !important;\n"
-    "    opacity: 0.85 !important;\n"
+    "    color: #F1F5F9 !important;\n"
     "}\n"
     "section[data-testid='stSidebar'] [data-testid='stTooltipIcon'] svg,\n"
     "section[data-testid='stSidebar'] [data-testid='stTooltipHoverTarget'] svg {\n"
-    "    color: var(--text-color) !important;\n"
-    "    stroke: var(--text-color) !important;\n"
+    "    color: #F1F5F9 !important;\n"
+    "    stroke: #F1F5F9 !important;\n"
     "    fill: none !important;\n"
+    "}\n"
+    "/* Keep Tooltip Popover Text Dark & Readable on White Background */\n"
+    "div[data-baseweb='tooltip'], div[data-baseweb='tooltip'] * {\n"
+    "    color: #0F172A !important;\n"
     "}\n"
     "/* Sidebar Typography & Cards */\n"
     "section[data-testid='stSidebar'] h1, section[data-testid='stSidebar'] h2, section[data-testid='stSidebar'] h3,\n"
     "section[data-testid='stSidebar'] p, section[data-testid='stSidebar'] label, section[data-testid='stSidebar'] .stMarkdown,\n"
-    "section[data-testid='stSidebar'] [data-testid='stWidgetLabel'] p { color: var(--text-color) !important; }\n"
-    "section[data-testid='stSidebar'] [data-testid='stCaptionContainer'] p {\n"
-    "    color: var(--text-color) !important;\n"
-    "    opacity: 0.72 !important;\n"
-    "}\n"
+    "section[data-testid='stSidebar'] [data-testid='stWidgetLabel'] p { color: #F1F5F9 !important; }\n"
+    "section[data-testid='stSidebar'] [data-testid='stCaptionContainer'] p { color: #94A3B8 !important; }\n"
     "section[data-testid='stSidebar'] [data-testid='stForm'] {\n"
-    "    border: 1px solid color-mix(in srgb, var(--text-color) 14%, transparent);\n"
-    "    background-color: var(--background-color);\n"
-    "    border-radius: 10px;\n"
-    "    padding: 0.85rem;\n"
+    "    border: 1px solid #23436B; background-color: #152D4B; border-radius: 10px; padding: 0.85rem;\n"
     "}\n"
     "section[data-testid='stSidebar'] [data-testid='stExpander'] {\n"
-    "    background-color: var(--secondary-background-color);\n"
-    "    border: 1px solid color-mix(in srgb, var(--text-color) 14%, transparent);\n"
-    "    border-radius: 8px;\n"
+    "    background-color: #102540; border: 1px solid #264973; border-radius: 8px;\n"
     "}\n"
     "section[data-testid='stSidebar'] [data-testid='stExpander'] summary,\n"
-    "section[data-testid='stSidebar'] [data-testid='stExpander'] summary p { color: var(--text-color) !important; }\n"
-    "/* Borderless, Theme-Adaptive Focal Column for Recommended Room Price */\n"
+    "section[data-testid='stSidebar'] [data-testid='stExpander'] summary p { color: #E2E8F0 !important; }\n"
+    "/* Crisp White Inputs with Dark Text Inside the Navy Sidebar */\n"
+    "section[data-testid='stSidebar'] input, section[data-testid='stSidebar'] [data-baseweb='select'] > div {\n"
+    "    background-color: #FFFFFF !important; color: #0F172A !important;\n"
+    "}\n"
+    "/* Borderless, Transparent Focal Column for Recommended Room Price */\n"
     ".ps-hero-price-plain {\n"
     "    background: transparent !important;\n"
     "    border: none !important;\n"
@@ -118,62 +128,58 @@ CUSTOM_CSS = (
     "    justify-content: center;\n"
     "    height: 100%;\n"
     "}\n"
-    ".ps-hero-label { font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.78; margin-bottom: 0.25rem; }\n"
-    ".ps-hero-price { font-size: 3.4rem; font-weight: 800; line-height: 1.05; color: var(--text-color); letter-spacing: -0.03em; }\n"
-    ".ps-hero-delta { font-size: 0.98rem; font-weight: 600; color: var(--text-color); opacity: 0.88; margin-top: 0.45rem; }\n"
-    ".ps-hero-delta-muted { font-size: 0.95rem; font-weight: 500; color: var(--text-color); opacity: 0.68; margin-top: 0.45rem; }\n"
-    "/* Theme-Adaptive Recommendation-Colored Action Card */\n"
+    ".ps-hero-label { font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #475569; margin-bottom: 0.25rem; }\n"
+    ".ps-hero-price { font-size: 3.4rem; font-weight: 800; line-height: 1.05; color: #0F233C; letter-spacing: -0.03em; }\n"
+    ".ps-hero-delta { font-size: 0.98rem; font-weight: 600; color: #0F233C; margin-top: 0.45rem; }\n"
+    ".ps-hero-delta-muted { font-size: 0.95rem; font-weight: 500; color: #64748B; margin-top: 0.45rem; }\n"
+    "/* Recommendation-Colored Action Card */\n"
     ".ps-action-card {\n"
     "    border-radius: 12px;\n"
     "    padding: 1.25rem 1.5rem;\n"
-    "    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);\n"
+    "    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);\n"
     "    display: flex;\n"
     "    flex-direction: column;\n"
     "    justify-content: center;\n"
     "    height: 100%;\n"
     "    border: 1px solid;\n"
     "    border-left-width: 6px;\n"
-    "    color: var(--text-color);\n"
     "}\n"
     ".ps-action-increase {\n"
-    "    background-color: color-mix(in srgb, #0D9488 14%, var(--secondary-background-color));\n"
-    "    border-color: color-mix(in srgb, #0D9488 38%, transparent);\n"
+    "    background: linear-gradient(135deg, #F0FDFA 0%, #CCFBF1 100%);\n"
+    "    border-color: #99F6E4;\n"
     "    border-left-color: #0D9488;\n"
     "}\n"
-    ".ps-action-increase .ps-hero-label, .ps-action-increase .ps-action-title { color: #0D9488; }\n"
+    ".ps-action-increase .ps-hero-label, .ps-action-increase .ps-action-title { color: #115E59; }\n"
     ".ps-action-decrease {\n"
-    "    background-color: color-mix(in srgb, #0284C7 14%, var(--secondary-background-color));\n"
-    "    border-color: color-mix(in srgb, #0284C7 38%, transparent);\n"
+    "    background: linear-gradient(135deg, #F0F9FF 0%, #E0F2FE 100%);\n"
+    "    border-color: #BAE6FD;\n"
     "    border-left-color: #0284C7;\n"
     "}\n"
-    ".ps-action-decrease .ps-hero-label, .ps-action-decrease .ps-action-title { color: #0284C7; }\n"
+    ".ps-action-decrease .ps-hero-label, .ps-action-decrease .ps-action-title { color: #075985; }\n"
     ".ps-action-neutral {\n"
-    "    background-color: var(--secondary-background-color);\n"
-    "    border-color: color-mix(in srgb, var(--text-color) 20%, transparent);\n"
-    "    border-left-color: #64748B;\n"
+    "    background: linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%);\n"
+    "    border-color: #CBD5E1;\n"
+    "    border-left-color: #475569;\n"
     "}\n"
-    ".ps-action-neutral .ps-hero-label, .ps-action-neutral .ps-action-title { color: var(--text-color); }\n"
+    ".ps-action-neutral .ps-hero-label, .ps-action-neutral .ps-action-title { color: #1E293B; }\n"
     ".ps-action-hold {\n"
-    "    background-color: color-mix(in srgb, #D97706 14%, var(--secondary-background-color));\n"
-    "    border-color: color-mix(in srgb, #D97706 38%, transparent);\n"
+    "    background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%);\n"
+    "    border-color: #FDE68A;\n"
     "    border-left-color: #D97706;\n"
     "}\n"
-    ".ps-action-hold .ps-hero-label, .ps-action-hold .ps-action-title { color: #D97706; }\n"
+    ".ps-action-hold .ps-hero-label, .ps-action-hold .ps-action-title { color: #92400E; }\n"
     ".ps-action-title { font-size: 1.28rem; font-weight: 700; margin-bottom: 0.35rem; }\n"
-    ".ps-action-body { font-size: 0.95rem; color: var(--text-color); line-height: 1.45; }\n"
-    ".ps-action-meta { font-size: 0.82rem; color: var(--text-color); opacity: 0.75; margin-top: 0.65rem; padding-top: 0.55rem; border-top: 1px solid color-mix(in srgb, var(--text-color) 15%, transparent); }\n"
-    "/* Theme-Adaptive Supporting KPI Metric Cards */\n"
+    ".ps-action-body { font-size: 0.95rem; color: #1E293B; line-height: 1.45; }\n"
+    ".ps-action-meta { font-size: 0.82rem; color: #475569; margin-top: 0.65rem; padding-top: 0.55rem; border-top: 1px solid rgba(15, 23, 42, 0.1); }\n"
+    "/* Supporting KPI Metric Cards */\n"
     "[data-testid='stMetric'] {\n"
-    "    background-color: var(--secondary-background-color);\n"
-    "    border: 1px solid color-mix(in srgb, var(--text-color) 14%, transparent);\n"
-    "    border-radius: 10px;\n"
-    "    padding: 0.95rem 1.1rem;\n"
-    "    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);\n"
+    "    background-color: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 10px;\n"
+    "    padding: 0.95rem 1.1rem; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);\n"
     "}\n"
-    "[data-testid='stMetricLabel'] { font-size: 0.8rem; font-weight: 600; opacity: 0.78; text-transform: uppercase; letter-spacing: 0.03em; }\n"
-    "[data-testid='stMetricValue'] { font-size: 1.7rem; font-weight: 700; color: var(--text-color); }\n"
-    ".ps-card-header { font-size: 0.98rem; font-weight: 700; color: var(--text-color); margin-bottom: 0.15rem; }\n"
-    ".ps-card-sub { font-size: 0.82rem; color: var(--text-color); opacity: 0.72; margin-bottom: 0.55rem; }\n"
+    "[data-testid='stMetricLabel'] { font-size: 0.8rem; font-weight: 600; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; }\n"
+    "[data-testid='stMetricValue'] { font-size: 1.7rem; font-weight: 700; color: #0F233C; }\n"
+    ".ps-card-header { font-size: 0.98rem; font-weight: 700; color: #0F233C; margin-bottom: 0.15rem; }\n"
+    ".ps-card-sub { font-size: 0.82rem; color: #64748B; margin-bottom: 0.55rem; }\n"
     "button[kind='primary'] { background-color: #0D9488 !important; border-color: #0D9488 !important; color: #FFFFFF !important; font-weight: 600 !important; }\n"
     "button[kind='primary']:hover { background-color: #0F766E !important; border-color: #0F766E !important; }\n"
     "</style>"
@@ -401,7 +407,7 @@ if submitted:
 
 
 # ------------------------------------------------------------
-# Header & Executive Canvas
+#  Header & Executive Canvas
 # ------------------------------------------------------------
 header_sig = inspect.signature(render_header)
 header_kwargs = {}
@@ -426,7 +432,7 @@ if result is not None:
     action_theme = get_action_theme_class(actionable, k.get("price_change_pct"))
 
     # ------------------------------------------------------------
-    # Top Focal Row: Borderless Large Recommended Price + Colored Action
+    # Top Focal Row:  Recommended Price + Colored Action
     # ------------------------------------------------------------
     hero_left, hero_right = st.columns([1, 1.45], gap="large")
 
@@ -524,7 +530,7 @@ if result is not None:
             st.warning(msg)
 
     # ------------------------------------------------------------
-    # Side-by-Side Visual Row (Theme-Adaptive Plotly Charts)
+    # Side-by-Side Visual Row
     # ------------------------------------------------------------
     if actionable:
         col_left, col_right = st.columns([1, 1.35], gap="medium")
@@ -557,12 +563,12 @@ if result is not None:
                     yaxis=dict(
                         rangemode="tozero",
                         range=[0, max_y * 1.2 if max_y > 0 else 10],
-                        gridcolor="rgba(148, 163, 184, 0.2)",
+                        gridcolor="#F1F5F9",
                     ),
                     xaxis=dict(showgrid=False),
                     showlegend=False,
-                    plot_bgcolor="rgba(0,0,0,0)",
-                    paper_bgcolor="rgba(0,0,0,0)",
+                    plot_bgcolor="#FFFFFF",
+                    paper_bgcolor="#FFFFFF",
                 )
                 st.plotly_chart(fig_bar, use_container_width=True)
 
@@ -581,13 +587,13 @@ if result is not None:
                         y=candidates["baseline_incremental_revenue"],
                         mode="lines",
                         name="Simulated Revenue",
-                        line=dict(color="#14B8A6", width=3),
+                        line=dict(color="#0F233C", width=3),
                     )
                 )
                 fig_curve.add_vline(
                     x=k["reference_price"],
                     line_dash="dot",
-                    line_color="#94A3B8",
+                    line_color="#64748B",
                     annotation_text=f"Ref ({number(k['reference_price'])})",
                     annotation_position="top left",
                 )
@@ -603,10 +609,10 @@ if result is not None:
                     margin=dict(l=10, r=10, t=25, b=10),
                     xaxis_title="Candidate room price",
                     yaxis_title="Simulated incremental revenue",
-                    yaxis=dict(gridcolor="rgba(148, 163, 184, 0.2)"),
-                    xaxis=dict(gridcolor="rgba(148, 163, 184, 0.2)"),
-                    plot_bgcolor="rgba(0,0,0,0)",
-                    paper_bgcolor="rgba(0,0,0,0)",
+                    yaxis=dict(gridcolor="#F1F5F9"),
+                    xaxis=dict(gridcolor="#F1F5F9"),
+                    plot_bgcolor="#FFFFFF",
+                    paper_bgcolor="#FFFFFF",
                 )
                 st.plotly_chart(fig_curve, use_container_width=True)
 
