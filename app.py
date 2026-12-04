@@ -1,9 +1,10 @@
+from datetime import date, timedelta
 from pathlib import Path
 import inspect
 import logging
 import math
 import sys
-from datetime import date, timedelta
+
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -46,20 +47,45 @@ CUSTOM_CSS = (
     "/* Distinct Deep-Navy Control Rail (Sidebar) */\n"
     "section[data-testid='stSidebar'] { background-color: #0F233C; border-right: 1px solid #1E3A5F; }\n"
     "section[data-testid='stSidebar'] .block-container { padding: 1.35rem 1.15rem; }\n"
-    "[data-testid='stSidebarHeader'] button, [data-testid='stSidebarCollapseButton'] button, [data-testid='collapsedControl'] button {\n"
-    "    opacity: 1 !important; visibility: visible !important; color: #F8FAFC !important;\n"
-    "    background-color: rgba(255, 255, 255, 0.14) !important; border: 1px solid rgba(255, 255, 255, 0.28) !important;\n"
+    "/* Keep Sidebar Collapse & Expand Buttons Crisp White */\n"
+    "[data-testid='stSidebarHeader'] button, [data-testid='stSidebarCollapseButton'] button,\n"
+    "[data-testid='stExpandSidebarButton'] button, [data-testid='collapsedControl'] button {\n"
+    "    opacity: 1 !important; visibility: visible !important; color: #FFFFFF !important;\n"
+    "    background-color: rgba(255, 255, 255, 0.16) !important; border: 1px solid rgba(255, 255, 255, 0.35) !important;\n"
     "    border-radius: 6px !important; transition: background-color 0.15s ease, border-color 0.15s ease;\n"
     "}\n"
-    "[data-testid='stSidebarHeader'] button svg, [data-testid='stSidebarCollapseButton'] button svg, [data-testid='collapsedControl'] button svg {\n"
-    "    fill: #F8FAFC !important; color: #F8FAFC !important;\n"
+    "[data-testid='stSidebarHeader'] button svg, [data-testid='stSidebarCollapseButton'] button svg,\n"
+    "[data-testid='stExpandSidebarButton'] button svg, [data-testid='collapsedControl'] button svg {\n"
+    "    fill: #FFFFFF !important; stroke: #FFFFFF !important; color: #FFFFFF !important;\n"
     "}\n"
-    "[data-testid='stSidebarHeader'] button:hover, [data-testid='stSidebarCollapseButton'] button:hover, [data-testid='collapsedControl'] button:hover {\n"
+    "[data-testid='stSidebarHeader'] button:hover, [data-testid='stSidebarCollapseButton'] button:hover,\n"
+    "[data-testid='stExpandSidebarButton'] button:hover, [data-testid='collapsedControl'] button:hover {\n"
     "    background-color: #0D9488 !important; border-color: #2DD4BF !important; color: #FFFFFF !important;\n"
     "}\n"
-    "[data-testid='stSidebarHeader'] button:hover svg, [data-testid='stSidebarCollapseButton'] button:hover svg, [data-testid='collapsedControl'] button:hover svg {\n"
-    "    fill: #FFFFFF !important; color: #FFFFFF !important;\n"
+    "/* Crisp White Tooltip (?) Icons in the Dark Navy Sidebar */\n"
+    "section[data-testid='stSidebar'] [data-testid='stTooltipIcon'],\n"
+    "section[data-testid='stSidebar'] [data-testid='stTooltipHoverTarget'] {\n"
+    "    color: #FFFFFF !important;\n"
+    "    opacity: 0.92 !important;\n"
     "}\n"
+    "section[data-testid='stSidebar'] [data-testid='stTooltipIcon'] svg,\n"
+    "section[data-testid='stSidebar'] [data-testid='stTooltipHoverTarget'] svg {\n"
+    "    fill: #FFFFFF !important;\n"
+    "    stroke: #FFFFFF !important;\n"
+    "    color: #FFFFFF !important;\n"
+    "}\n"
+    "section[data-testid='stSidebar'] [data-testid='stTooltipIcon']:hover svg,\n"
+    "section[data-testid='stSidebar'] [data-testid='stTooltipHoverTarget']:hover svg {\n"
+    "    fill: #5EEAD4 !important;\n"
+    "    stroke: #5EEAD4 !important;\n"
+    "    color: #5EEAD4 !important;\n"
+    "}\n"
+    "/* Keep Collapsed Sidebar Re-Open Button Visible Against the Light Main Canvas */\n"
+    "[data-testid='stExpandSidebarButton'] button, [data-testid='collapsedControl'] button {\n"
+    "    background-color: #0F233C !important;\n"
+    "    border-color: #1E3A5F !important;\n"
+    "}\n"
+    "/* Sidebar Typography & Cards */\n"
     "section[data-testid='stSidebar'] h1, section[data-testid='stSidebar'] h2, section[data-testid='stSidebar'] h3,\n"
     "section[data-testid='stSidebar'] p, section[data-testid='stSidebar'] label, section[data-testid='stSidebar'] .stMarkdown,\n"
     "section[data-testid='stSidebar'] [data-testid='stWidgetLabel'] p { color: #F1F5F9 !important; }\n"
@@ -72,6 +98,7 @@ CUSTOM_CSS = (
     "}\n"
     "section[data-testid='stSidebar'] [data-testid='stExpander'] summary,\n"
     "section[data-testid='stSidebar'] [data-testid='stExpander'] summary p { color: #E2E8F0 !important; }\n"
+    "/* Crisp White Inputs with Dark Text Inside the Navy Sidebar */\n"
     "section[data-testid='stSidebar'] input, section[data-testid='stSidebar'] [data-baseweb='select'] > div {\n"
     "    background-color: #FFFFFF !important; color: #0F172A !important;\n"
     "}\n"
@@ -182,6 +209,10 @@ with st.sidebar:
         preset_names,
         help="Load a pre-configured hotel operating scenario or customize values below.",
     )
+    st.caption(
+        "Assumed retention rate and price elasticity differ per scenario and can be "
+        "adjusted in Advanced Parameter Settings."
+    )
 
     preset = get_business_preset(preset_name)
     u = preset["user_inputs"]
@@ -228,7 +259,7 @@ with st.sidebar:
             help="Total physical room count for the property.",
         )
 
-        with st.expander("Advanced Demand & Guardrails", expanded=False):
+        with st.expander("Advanced Parameter Settings", expanded=False):
             d1, d2 = st.columns(2)
             demand7 = d1.number_input(
                 "7d demand",
