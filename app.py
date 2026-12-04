@@ -1,8 +1,7 @@
 from pathlib import Path
-from datetime import date, timedelta
 import logging
 import sys
-import base64
+from datetime import date, timedelta
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -17,6 +16,10 @@ from components.business_presets import (
     get_business_preset,
     get_preset_names,
 )
+from components.ui import (
+    load_styles,
+    render_header,
+)
 
 st.set_page_config(
     page_title="PriceSense | Hotel Revenue Intelligence",
@@ -25,33 +28,12 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-
-def get_logo_data_uri(svg_path: Path) -> str:
-    """Encodes the Section 2.1 SVG logo as a base64 data URI for reliable HTML rendering."""
-    if svg_path.is_file():
-        encoded = base64.b64encode(svg_path.read_bytes()).decode("ascii")
-        return f"data:image/svg+xml;base64,{encoded}"
-    fallback_svg = (
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">'
-        '<rect width="48" height="48" rx="12" fill="#0D9488"/>'
-        '<path d="M13 31L21 22L27 27L35 17" stroke="#FFFFFF" stroke-width="3.5" '
-        'stroke-linecap="round" stroke-linejoin="round"/>'
-        '<circle cx="35" cy="17" r="3" fill="#99F6E4"/>'
-        "</svg>"
-    )
-    encoded_fallback = base64.b64encode(fallback_svg.encode("utf-8")).decode("ascii")
-    return f"data:image/svg+xml;base64,{encoded_fallback}"
-
-
 # ------------------------------------------------------------
-# 1. Load Section 2.1 Stylesheet + Custom Cockpit Theme
+# 1. Load Section 2.1 Design System & Cockpit Layout CSS
 # ------------------------------------------------------------
 base_css_path = ROOT / "assets" / "styles.css"
 if base_css_path.is_file():
-    st.markdown(
-        f"<style>{base_css_path.read_text(encoding='utf-8')}</style>",
-        unsafe_allow_html=True,
-    )
+    load_styles(base_css_path)
 
 st.markdown(
     """
@@ -69,111 +51,33 @@ st.markdown(
     padding-right: 2.25rem;
 }
 
-/* Distinct Deep-Navy Control Rail (Sidebar) */
+/* Distinct Soft Slate Control Rail (Sidebar) */
 section[data-testid="stSidebar"] {
-    background-color: #0F233C;
-    border-right: 1px solid #1E3A5F;
+    background-color: #EBF1F6;
+    border-right: 1px solid #CBD5E1;
 }
 section[data-testid="stSidebar"] .block-container {
     padding-top: 1.35rem;
     padding-left: 1.15rem;
     padding-right: 1.15rem;
 }
-section[data-testid="stSidebar"] h1,
-section[data-testid="stSidebar"] h2,
-section[data-testid="stSidebar"] h3,
-section[data-testid="stSidebar"] p,
-section[data-testid="stSidebar"] label,
-section[data-testid="stSidebar"] .stMarkdown,
-section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {
-    color: #F1F5F9 !important;
-}
-section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {
-    color: #94A3B8 !important;
+section[data-testid="stSidebar"] button[kind="header"],
+[data-testid="stSidebarCollapseButton"] button,
+[data-testid="collapsedControl"] button {
+    color: #0F233C !important;
+    background-color: rgba(255, 255, 255, 0.75) !important;
+    border-radius: 6px;
 }
 section[data-testid="stSidebar"] [data-testid="stForm"] {
-    border: 1px solid #23436B;
-    background-color: #152D4B;
+    border: 1px solid #CBD5E1;
+    background-color: #F8FAFC;
     border-radius: 10px;
     padding: 0.85rem;
 }
 section[data-testid="stSidebar"] [data-testid="stExpander"] {
-    background-color: #102540;
-    border: 1px solid #264973;
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
     border-radius: 8px;
-}
-section[data-testid="stSidebar"] [data-testid="stExpander"] summary,
-section[data-testid="stSidebar"] [data-testid="stExpander"] summary p {
-    color: #E2E8F0 !important;
-}
-/* Keep input boxes crisp white with dark readable text inside the dark sidebar */
-section[data-testid="stSidebar"] input,
-section[data-testid="stSidebar"] [data-baseweb="select"] > div {
-    background-color: #FFFFFF !important;
-    color: #0F172A !important;
-}
-
-/* Elevated Section 2.1 Brand Header */
-.ps-hero-header {
-    background: linear-gradient(135deg, #0F233C 0%, #173459 55%, #1E4270 100%);
-    border: 1px solid #244B7A;
-    color: #FFFFFF;
-    padding: 1.5rem 1.85rem;
-    border-radius: 14px;
-    margin-bottom: 1.25rem;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 1rem;
-    box-shadow: 0 6px 18px rgba(15, 35, 60, 0.14);
-}
-.ps-hero-left {
-    display: flex;
-    align-items: center;
-    gap: 1.15rem;
-}
-.ps-hero-logo {
-    height: 54px;
-    width: auto;
-    display: block;
-    background: rgba(255, 255, 255, 0.06);
-    padding: 6px 10px;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-}
-.ps-hero-title {
-    font-size: 1.9rem;
-    font-weight: 800;
-    letter-spacing: -0.025em;
-    line-height: 1.15;
-    color: #FFFFFF;
-    margin: 0;
-}
-.ps-hero-subtitle {
-    font-size: 0.96rem;
-    color: #CBD5E1;
-    margin-top: 0.25rem;
-}
-.ps-hero-right {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 0.45rem;
-}
-.ps-pill {
-    background: rgba(13, 148, 136, 0.24);
-    border: 1px solid rgba(45, 212, 191, 0.5);
-    color: #99F6E4;
-    font-size: 0.78rem;
-    font-weight: 700;
-    padding: 0.32rem 0.85rem;
-    border-radius: 999px;
-    letter-spacing: 0.03em;
-}
-.ps-hero-meta {
-    font-size: 0.8rem;
-    color: #94A3B8;
 }
 
 /* Decision Verdict Banner */
@@ -260,7 +164,7 @@ def percent(value):
 
 
 # ------------------------------------------------------------
-# 2. Left Control Rail (Deep Navy Sidebar)
+# 2. Left Control Rail (Soft Slate Sidebar)
 # ------------------------------------------------------------
 default_stay_date = date.today() + timedelta(days=30)
 
@@ -457,30 +361,9 @@ if should_run:
 
 
 # ------------------------------------------------------------
-# 4. Elevated Brand Header (Section 2.1 Visual Identity)
+# 4. Section 2.1 Header & Executive Canvas
 # ------------------------------------------------------------
-logo_uri = get_logo_data_uri(ROOT / "assets" / "pricesense_logo.svg")
-
-st.markdown(
-    f"""
-<div class="ps-hero-header">
-  <div class="ps-hero-left">
-    <img src="{logo_uri}" alt="PriceSense Logo" class="ps-hero-logo" />
-    <div>
-      <div class="ps-hero-title">PriceSense</div>
-      <div class="ps-hero-subtitle">
-        Hotel Revenue Intelligence &amp; Dynamic Pricing Decision Support &bull; City Hotel
-      </div>
-    </div>
-  </div>
-  <div class="ps-hero-right">
-    <span class="ps-pill">30-DAY ADVANCE HORIZON &bull; HUMAN-IN-THE-LOOP</span>
-    <span class="ps-hero-meta">Carnegie Mellon University &bull; Tepper School of Business</span>
-  </div>
-</div>
-""",
-    unsafe_allow_html=True,
-)
+render_header()
 
 if st.session_state.simple_error:
     st.error(st.session_state.simple_error)
