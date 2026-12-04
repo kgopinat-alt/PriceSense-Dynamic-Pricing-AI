@@ -1,7 +1,8 @@
 from pathlib import Path
+from datetime import date, timedelta
 import logging
 import sys
-from datetime import date, timedelta
+import base64
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -24,84 +25,164 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+
+def get_logo_data_uri(svg_path: Path) -> str:
+    """Encodes the Section 2.1 SVG logo as a base64 data URI for reliable HTML rendering."""
+    if svg_path.is_file():
+        encoded = base64.b64encode(svg_path.read_bytes()).decode("ascii")
+        return f"data:image/svg+xml;base64,{encoded}"
+    fallback_svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">'
+        '<rect width="48" height="48" rx="12" fill="#0D9488"/>'
+        '<path d="M13 31L21 22L27 27L35 17" stroke="#FFFFFF" stroke-width="3.5" '
+        'stroke-linecap="round" stroke-linejoin="round"/>'
+        '<circle cx="35" cy="17" r="3" fill="#99F6E4"/>'
+        "</svg>"
+    )
+    encoded_fallback = base64.b64encode(fallback_svg.encode("utf-8")).decode("ascii")
+    return f"data:image/svg+xml;base64,{encoded_fallback}"
+
+
 # ------------------------------------------------------------
-# 1. Brand Design System & Layout Density CSS
+# 1. Load Section 2.1 Stylesheet + Custom Cockpit Theme
 # ------------------------------------------------------------
+base_css_path = ROOT / "assets" / "styles.css"
+if base_css_path.is_file():
+    st.markdown(
+        f"<style>{base_css_path.read_text(encoding='utf-8')}</style>",
+        unsafe_allow_html=True,
+    )
+
 st.markdown(
     """
 <style>
-/* Canvas & Global Typography */
+/* Main Executive Canvas */
 .stApp {
-    background-color: #F8FAFC;
+    background-color: #F4F7FA;
     color: #0F172A;
 }
 .block-container {
-    max-width: 1360px;
-    padding-top: 1.25rem;
-    padding-bottom: 1.5rem;
-    padding-left: 2rem;
-    padding-right: 2rem;
+    max-width: 1380px;
+    padding-top: 1.5rem;
+    padding-bottom: 1.75rem;
+    padding-left: 2.25rem;
+    padding-right: 2.25rem;
 }
 
-/* Sidebar Styling (Control Rail) */
+/* Distinct Deep-Navy Control Rail (Sidebar) */
 section[data-testid="stSidebar"] {
-    background-color: #FFFFFF;
-    border-right: 1px solid #E2E8F0;
+    background-color: #0F233C;
+    border-right: 1px solid #1E3A5F;
 }
 section[data-testid="stSidebar"] .block-container {
-    padding-top: 1.25rem;
-    padding-left: 1.1rem;
-    padding-right: 1.1rem;
+    padding-top: 1.35rem;
+    padding-left: 1.15rem;
+    padding-right: 1.15rem;
+}
+section[data-testid="stSidebar"] h1,
+section[data-testid="stSidebar"] h2,
+section[data-testid="stSidebar"] h3,
+section[data-testid="stSidebar"] p,
+section[data-testid="stSidebar"] label,
+section[data-testid="stSidebar"] .stMarkdown,
+section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {
+    color: #F1F5F9 !important;
+}
+section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {
+    color: #94A3B8 !important;
+}
+section[data-testid="stSidebar"] [data-testid="stForm"] {
+    border: 1px solid #23436B;
+    background-color: #152D4B;
+    border-radius: 10px;
+    padding: 0.85rem;
+}
+section[data-testid="stSidebar"] [data-testid="stExpander"] {
+    background-color: #102540;
+    border: 1px solid #264973;
+    border-radius: 8px;
+}
+section[data-testid="stSidebar"] [data-testid="stExpander"] summary,
+section[data-testid="stSidebar"] [data-testid="stExpander"] summary p {
+    color: #E2E8F0 !important;
+}
+/* Keep input boxes crisp white with dark readable text inside the dark sidebar */
+section[data-testid="stSidebar"] input,
+section[data-testid="stSidebar"] [data-baseweb="select"] > div {
+    background-color: #FFFFFF !important;
+    color: #0F172A !important;
 }
 
-/* Compact Brand Header */
-.ps-topbar {
-    background: linear-gradient(135deg, #0F233C 0%, #1B3B64 100%);
+/* Elevated Section 2.1 Brand Header */
+.ps-hero-header {
+    background: linear-gradient(135deg, #0F233C 0%, #173459 55%, #1E4270 100%);
+    border: 1px solid #244B7A;
     color: #FFFFFF;
-    padding: 0.95rem 1.4rem;
-    border-radius: 10px;
-    margin-bottom: 1rem;
+    padding: 1.5rem 1.85rem;
+    border-radius: 14px;
+    margin-bottom: 1.25rem;
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    box-shadow: 0 2px 6px rgba(15, 35, 60, 0.12);
+    gap: 1rem;
+    box-shadow: 0 6px 18px rgba(15, 35, 60, 0.14);
 }
-.ps-brand {
+.ps-hero-left {
     display: flex;
-    align-items: baseline;
-    gap: 0.75rem;
-    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.15rem;
 }
-.ps-brand-name {
-    font-size: 1.45rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
+.ps-hero-logo {
+    height: 54px;
+    width: auto;
+    display: block;
+    background: rgba(255, 255, 255, 0.06);
+    padding: 6px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.ps-hero-title {
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
     color: #FFFFFF;
+    margin: 0;
 }
-.ps-brand-tag {
-    font-size: 0.88rem;
+.ps-hero-subtitle {
+    font-size: 0.96rem;
     color: #CBD5E1;
+    margin-top: 0.25rem;
+}
+.ps-hero-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.45rem;
 }
 .ps-pill {
-    background: rgba(13, 148, 136, 0.22);
-    border: 1px solid rgba(45, 212, 191, 0.45);
+    background: rgba(13, 148, 136, 0.24);
+    border: 1px solid rgba(45, 212, 191, 0.5);
     color: #99F6E4;
-    font-size: 0.75rem;
-    font-weight: 600;
-    padding: 0.25rem 0.7rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 0.32rem 0.85rem;
     border-radius: 999px;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.03em;
+}
+.ps-hero-meta {
+    font-size: 0.8rem;
+    color: #94A3B8;
 }
 
 /* Decision Verdict Banner */
 .ps-verdict {
-    padding: 0.75rem 1.1rem;
-    border-radius: 8px;
-    margin-bottom: 0.9rem;
-    border-left: 4px solid;
-    font-size: 0.92rem;
+    padding: 0.85rem 1.2rem;
+    border-radius: 10px;
+    margin-bottom: 1rem;
+    border-left: 5px solid;
+    font-size: 0.95rem;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -124,8 +205,8 @@ section[data-testid="stSidebar"] .block-container {
     background-color: #FFFFFF;
     border: 1px solid #E2E8F0;
     border-radius: 10px;
-    padding: 0.85rem 1rem;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    padding: 0.95rem 1.1rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
 }
 [data-testid="stMetricLabel"] {
     font-size: 0.8rem;
@@ -135,25 +216,25 @@ section[data-testid="stSidebar"] .block-container {
     letter-spacing: 0.03em;
 }
 [data-testid="stMetricValue"] {
-    font-size: 1.65rem;
+    font-size: 1.7rem;
     font-weight: 700;
     color: #0F233C;
 }
 
-/* Chart Card Wrapper */
+/* Chart Card Titles */
 .ps-card-header {
-    font-size: 0.95rem;
+    font-size: 0.98rem;
     font-weight: 700;
     color: #0F233C;
     margin-bottom: 0.15rem;
 }
 .ps-card-sub {
-    font-size: 0.8rem;
+    font-size: 0.82rem;
     color: #64748B;
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.55rem;
 }
 
-/* Primary Button Alignment */
+/* Primary Button Styling */
 button[kind="primary"] {
     background-color: #0D9488 !important;
     border-color: #0D9488 !important;
@@ -179,10 +260,12 @@ def percent(value):
 
 
 # ------------------------------------------------------------
-# 2. Left Control Rail (Sidebar Inputs)
+# 2. Left Control Rail (Deep Navy Sidebar)
 # ------------------------------------------------------------
+default_stay_date = date.today() + timedelta(days=30)
+
 with st.sidebar:
-    st.markdown("### Scenario & Inputs")
+    st.markdown("### Scenario & Controls")
 
     preset_names = get_preset_names()
     preset_name = st.selectbox(
@@ -200,9 +283,9 @@ with st.sidebar:
 
         stay_date = st.date_input(
             "Stay date",
-            value=date.fromisoformat(u["stay_date"]),
+            value=default_stay_date,
             key=f"date_{preset_name}",
-            help="Check-in date evaluated at the 30-day advance booking cutoff.",
+            help="Defaults to 30 days from today so the 30-day advance cutoff aligns with today.",
         )
 
         reservations = st.number_input(
@@ -374,16 +457,26 @@ if should_run:
 
 
 # ------------------------------------------------------------
-# 4. Main Analytics Canvas
+# 4. Elevated Brand Header (Section 2.1 Visual Identity)
 # ------------------------------------------------------------
+logo_uri = get_logo_data_uri(ROOT / "assets" / "pricesense_logo.svg")
+
 st.markdown(
-    """
-<div class="ps-topbar">
-  <div class="ps-brand">
-    <span class="ps-brand-name">PriceSense</span>
-    <span class="ps-brand-tag">Hotel Pricing Decision Support &bull; City Hotel</span>
+    f"""
+<div class="ps-hero-header">
+  <div class="ps-hero-left">
+    <img src="{logo_uri}" alt="PriceSense Logo" class="ps-hero-logo" />
+    <div>
+      <div class="ps-hero-title">PriceSense</div>
+      <div class="ps-hero-subtitle">
+        Hotel Revenue Intelligence &amp; Dynamic Pricing Decision Support &bull; City Hotel
+      </div>
+    </div>
   </div>
-  <span class="ps-pill">30-DAY HORIZON &bull; HUMAN-IN-THE-LOOP</span>
+  <div class="ps-hero-right">
+    <span class="ps-pill">30-DAY ADVANCE HORIZON &bull; HUMAN-IN-THE-LOOP</span>
+    <span class="ps-hero-meta">Carnegie Mellon University &bull; Tepper School of Business</span>
+  </div>
 </div>
 """,
     unsafe_allow_html=True,
@@ -410,8 +503,9 @@ if result is not None:
     Adjust rate from <strong>{number(k['reference_price'])}</strong> to
     <strong>{number(k['recommended_price'])}</strong> ({percent(k['price_change_pct'])})
   </div>
-  <div style="font-size:0.82rem; opacity:0.9;">
-    Scenario: <strong>{st.session_state.simple_scenario}</strong> &bull; Cutoff: <strong>{decision_date}</strong>
+  <div style="font-size:0.84rem; opacity:0.92;">
+    Scenario: <strong>{st.session_state.simple_scenario}</strong> &bull;
+    Stay: <strong>{stay_date.isoformat()}</strong> (Cutoff: <strong>{decision_date}</strong>)
   </div>
 </div>
 """,
@@ -424,8 +518,9 @@ if result is not None:
   <div>
     <strong>{rec['recommendation_status']}:</strong> {rec['recommendation_explanation']}
   </div>
-  <div style="font-size:0.82rem; opacity:0.9;">
-    Scenario: <strong>{st.session_state.simple_scenario}</strong>
+  <div style="font-size:0.84rem; opacity:0.92;">
+    Scenario: <strong>{st.session_state.simple_scenario}</strong> &bull;
+    Stay: <strong>{stay_date.isoformat()}</strong>
   </div>
 </div>
 """,
@@ -499,7 +594,7 @@ if result is not None:
                     )
                 )
                 fig_bar.update_layout(
-                    height=285,
+                    height=290,
                     margin=dict(l=10, r=10, t=20, b=10),
                     yaxis_title="Incremental revenue",
                     yaxis=dict(
@@ -547,7 +642,7 @@ if result is not None:
                     annotation_position="top right",
                 )
                 fig_curve.update_layout(
-                    height=285,
+                    height=290,
                     margin=dict(l=10, r=10, t=25, b=10),
                     xaxis_title="Candidate room price",
                     yaxis_title="Simulated incremental revenue",
