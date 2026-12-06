@@ -259,6 +259,66 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+
+def display_value(value, minimum=0.0):
+    """Return a displayable backend value, including NumPy numbers."""
+    try:
+        numeric = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return numeric if math.isfinite(numeric) and numeric >= minimum else None
+
+
+def render_before_after(kpis, actionable, analyzed_capacity):
+    """Compare the two rates using existing simulation outputs."""
+    reference_rate = display_value(kpis.get("reference_price"))
+    reference_revenue = display_value(kpis.get("reference_incremental_revenue"))
+    proposed_rate = display_value(kpis.get("recommended_price")) if actionable else reference_rate
+    proposed_revenue = (
+        display_value(kpis.get("simulated_incremental_revenue")) if actionable else reference_revenue
+    )
+    inventory = display_value(kpis.get("available_inventory"))
+    capacity = display_value(analyzed_capacity, minimum=1.0)
+
+    def compare_case(rate, revenue):
+        # The simulation's new-booking revenue is the nightly rate times new room sales.
+        sales = revenue / rate if revenue is not None and rate else None
+        occupancy = None
+        if sales is not None and capacity and inventory is not None and inventory <= capacity:
+            retained = capacity - inventory
+            occupancy = min(100.0, (retained + sales) / capacity * 100)
+        return rate, sales, occupancy, revenue
+
+    before = compare_case(reference_rate, reference_revenue)
+    after = compare_case(proposed_rate, proposed_revenue)
+    comparison = [
+        ("Nightly room rate", 2, "", ""),
+        ("Expected new room sales", 1, " rooms", " rooms"),
+        ("Total occupancy", 1, "%", " pp"),
+        ("Simulated revenue from new bookings", 2, "", ""),
+    ]
+    st.subheader("Before and after")
+    after_title = "Recommended rate" if actionable else "Keep reference rate"
+    rows = [
+        f"| Measure | Reference rate | {after_title} | Change |",
+        "|---|---:|---:|---:|",
+    ]
+    for (label, precision, unit, delta_unit), initial, suggested in zip(comparison, before, after):
+        before_text = "Unavailable" if initial is None else f"{initial:,.{precision}f}{unit}"
+        after_text = "Unavailable" if suggested is None else f"{suggested:,.{precision}f}{unit}"
+        change = "Unavailable"
+        if initial is not None and suggested is not None:
+            delta = round(suggested - initial, precision) or 0
+            change = f"{delta:+,.{precision}f}{delta_unit}"
+        rows.append(f"| {label} | {before_text} | {after_text} | {change} |")
+    st.markdown("\n".join(rows))
+    st.caption(
+        "Expected new sales are calculated from simulated new-booking revenue divided by the room rate. "
+        "Occupancy adds those sales to existing bookings expected to stay. "
+        "Money uses the source currency, and pp means percentage points."
+    )
+
+
 page = st.segmented_control(
     "PriceSense pages",
     ["Dashboard", "Guide"],
@@ -268,210 +328,214 @@ page = st.segmented_control(
     label_visibility="collapsed",
     key="pricesense_page",
 )
-if page == "Dashboard":
-    # ------------------------------------------------------------
-    # Left Control Sidebar
-    # ------------------------------------------------------------
-    default_stay_date = date.today() + timedelta(days=30)
+# ------------------------------------------------------------
+# Left Control Sidebar
+# ------------------------------------------------------------
+default_stay_date = date.today() + timedelta(days=30)
 
-    with st.sidebar:
-        st.markdown("### Plan a stay")
+with st.sidebar:
+    st.markdown("### Plan a stay")
 
-        preset_names = get_preset_names()
-        preset_name = st.selectbox(
-            "Hotel scenario",
-            preset_names,
-            key="pricing_preset",
-            help="Load a pre-configured hotel operating scenario or customize values below.",
+    preset_names = get_preset_names()
+    preset_name = st.selectbox(
+        "Hotel scenario",
+        preset_names,
+        key="pricing_preset",
+        help="Load a pre-configured hotel operating scenario or customize values below.",
+    )
+    st.caption(
+        "Assumed retention rate and price elasticity differ per scenario and can be "
+        "adjusted in Booking pace and price limits."
+    )
+
+    preset = get_business_preset(preset_name)
+    u = preset["user_inputs"]
+    a = preset["business_assumptions"]
+
+    with st.form("business_pricing_form"):
+        st.markdown("**Stay details**")
+
+        stay_date = st.date_input(
+            "Stay date",
+            value=default_stay_date,
+            key=f"date_{preset_name}",
+            help="Defaults to 30 days from today so the 30-day advance cutoff aligns with today.",
         )
-        st.caption(
-            "Assumed retention rate and price elasticity differ per scenario and can be "
-            "adjusted in Booking pace and price limits."
+
+        reservations = st.number_input(
+            "Rooms already booked",
+            min_value=0,
+            max_value=5000,
+            value=int(u["rooms_on_books"]),
+            step=1,
+            key=f"rooms_{preset_name}",
+            help="Confirmed bookings currently on the books at the 30-day decision cutoff.",
         )
 
-        preset = get_business_preset(preset_name)
-        u = preset["user_inputs"]
-        a = preset["business_assumptions"]
+        adr = st.number_input(
+            "Reference room rate",
+            min_value=0.01,
+            max_value=10000.0,
+            value=float(u["historical_adr_30d"]),
+            step=1.0,
+            format="%.2f",
+            key=f"adr_{preset_name}",
+            help="Historical 30-day Average Daily Rate used as the baseline reference price.",
+        )
+        capacity = st.number_input(
+            "Total rooms",
+            min_value=1,
+            max_value=5000,
+            value=int(a["hotel_capacity"]),
+            step=1,
+            key=f"capacity_{preset_name}",
+            help="Total physical room count for the property.",
+        )
 
-        with st.form("business_pricing_form"):
-            st.markdown("**Stay details**")
-
-            stay_date = st.date_input(
-                "Stay date",
-                value=default_stay_date,
-                key=f"date_{preset_name}",
-                help="Defaults to 30 days from today so the 30-day advance cutoff aligns with today.",
-            )
-
-            reservations = st.number_input(
-                "Rooms already booked",
+        with st.expander("Booking pace and price limits", expanded=False):
+            d1, d2 = st.columns(2)
+            demand7 = d1.number_input(
+                "7-day pace",
                 min_value=0,
                 max_value=5000,
-                value=int(u["rooms_on_books"]),
+                value=int(round(float(u["historical_demand_7d"]))),
                 step=1,
-                key=f"rooms_{preset_name}",
-                help="Confirmed bookings currently on the books at the 30-day decision cutoff.",
+                key=f"d7_{preset_name}",
+                help="Rolling 7-day demand (rooms/day), adjusted in whole-room increments.",
             )
-
-            adr = st.number_input(
-                "Reference room rate",
-                min_value=0.01,
-                max_value=10000.0,
-                value=float(u["historical_adr_30d"]),
-                step=1.0,
-                format="%.2f",
-                key=f"adr_{preset_name}",
-                help="Historical 30-day Average Daily Rate used as the baseline reference price.",
-            )
-            capacity = st.number_input(
-                "Total rooms",
-                min_value=1,
+            demand30 = d2.number_input(
+                "30-day pace",
+                min_value=0,
                 max_value=5000,
-                value=int(a["hotel_capacity"]),
+                value=int(round(float(u["historical_demand_30d"]))),
                 step=1,
-                key=f"capacity_{preset_name}",
-                help="Total physical room count for the property.",
+                key=f"d30_{preset_name}",
+                help="Rolling 30-day demand (rooms/day), adjusted in whole-room increments.",
             )
 
-            with st.expander("Booking pace and price limits", expanded=False):
-                d1, d2 = st.columns(2)
-                demand7 = d1.number_input(
-                    "7-day pace",
-                    min_value=0,
-                    max_value=5000,
-                    value=int(round(float(u["historical_demand_7d"]))),
-                    step=1,
-                    key=f"d7_{preset_name}",
-                    help="Rolling 7-day demand (rooms/day), adjusted in whole-room increments.",
-                )
-                demand30 = d2.number_input(
-                    "30-day pace",
-                    min_value=0,
-                    max_value=5000,
-                    value=int(round(float(u["historical_demand_30d"]))),
-                    step=1,
-                    key=f"d30_{preset_name}",
-                    help="Rolling 30-day demand (rooms/day), adjusted in whole-room increments.",
-                )
-
-                elasticity = st.number_input(
-                    "Price elasticity",
-                    min_value=-10.0,
-                    max_value=0.0,
-                    value=float(a["price_elasticity"]),
-                    step=0.1,
-                    format="%.2f",
-                    key=f"elasticity_{preset_name}",
-                    help="Price elasticity of incremental demand (must be <= 0; e.g., -1.5 means a 1% price increase lowers incremental demand by 1.5%).",
-                )
-
-                retention = st.slider(
-                    "Bookings expected to stay (%)",
-                    min_value=0,
-                    max_value=100,
-                    value=int(round(float(u["historical_retention_rate"] * 100))),
-                    step=1,
-                    key=f"retention_{preset_name}",
-                    help="Expected percentage of existing reservations that materialize without cancellation.",
-                )
-
-                minimum = st.slider(
-                    "Lowest rate (% of reference)",
-                    min_value=10,
-                    max_value=100,
-                    value=int(round(float(a["minimum_price_multiplier"] * 100))),
-                    step=5,
-                    key=f"min_{preset_name}",
-                    help="Lowest permitted candidate price as a percentage of the reference price.",
-                )
-
-                maximum = st.slider(
-                    "Highest rate (% of reference)",
-                    min_value=100,
-                    max_value=500,
-                    value=int(round(float(a["maximum_price_multiplier"] * 100))),
-                    step=5,
-                    key=f"max_{preset_name}",
-                    help="Highest permitted candidate price as a percentage of the reference price.",
-                )
-
-                increment = st.number_input(
-                    "Rate step (currency units)",
-                    min_value=0.10,
-                    max_value=100.0,
-                    value=float(a["price_increment"]),
-                    step=0.50,
-                    format="%.2f",
-                    key=f"increment_{preset_name}",
-                    help="Currency step size between evaluated candidate prices within the guardrail band.",
-                )
-
-            submitted = st.form_submit_button(
-                "Analyze room rate",
-                type="primary",
-                use_container_width=True,
+            elasticity = st.number_input(
+                "Price elasticity",
+                min_value=-10.0,
+                max_value=0.0,
+                value=float(a["price_elasticity"]),
+                step=0.1,
+                format="%.2f",
+                key=f"elasticity_{preset_name}",
+                help="Price elasticity of incremental demand (must be <= 0; e.g., -1.5 means a 1% price increase lowers incremental demand by 1.5%).",
             )
 
-        st.caption(
-            "Monetary figures are expressed in source currency units. "
-            "Human approval is required before publishing rate changes."
+            retention = st.slider(
+                "Bookings expected to stay (%)",
+                min_value=0,
+                max_value=100,
+                value=int(round(float(u["historical_retention_rate"] * 100))),
+                step=1,
+                key=f"retention_{preset_name}",
+                help="Expected percentage of existing reservations that materialize without cancellation.",
+            )
+
+            minimum = st.slider(
+                "Lowest rate (% of reference)",
+                min_value=10,
+                max_value=100,
+                value=int(round(float(a["minimum_price_multiplier"] * 100))),
+                step=5,
+                key=f"min_{preset_name}",
+                help="Lowest permitted candidate price as a percentage of the reference price.",
+            )
+
+            maximum = st.slider(
+                "Highest rate (% of reference)",
+                min_value=100,
+                max_value=500,
+                value=int(round(float(a["maximum_price_multiplier"] * 100))),
+                step=5,
+                key=f"max_{preset_name}",
+                help="Highest permitted candidate price as a percentage of the reference price.",
+            )
+
+            increment = st.number_input(
+                "Rate step (currency units)",
+                min_value=0.10,
+                max_value=100.0,
+                value=float(a["price_increment"]),
+                step=0.50,
+                format="%.2f",
+                key=f"increment_{preset_name}",
+                help="Currency step size between evaluated candidate prices within the guardrail band.",
+            )
+
+        submitted = st.form_submit_button(
+            "Analyze room rate",
+            type="primary",
+            use_container_width=True,
+        )
+
+    st.caption(
+        "Monetary figures are expressed in source currency units. "
+        "Human approval is required before publishing rate changes."
+    )
+
+
+# ------------------------------------------------------------
+# Execution State (Wait Until User Clicks Analyze & Optimize)
+# ------------------------------------------------------------
+if "simple_result" not in st.session_state:
+    st.session_state.simple_result = None
+    st.session_state.simple_error = None
+    st.session_state.simple_scenario = None
+
+if submitted:
+    st.session_state.simple_result = None
+    st.session_state.simple_error = None
+    st.session_state.simple_scenario = None
+
+    user_inputs = {
+        "stay_date": stay_date.isoformat(),
+        "rooms_on_books": int(reservations),
+        "historical_demand_7d": float(demand7),
+        "historical_demand_30d": float(demand30),
+        "historical_adr_30d": float(adr),
+        "historical_retention_rate": float(retention) / 100.0,
+    }
+
+    business_assumptions = {
+        "hotel_capacity": int(capacity),
+        "price_elasticity": float(elasticity),
+        "minimum_price_multiplier": float(minimum) / 100.0,
+        "maximum_price_multiplier": float(maximum) / 100.0,
+        "price_increment": float(increment),
+    }
+
+    try:
+        with st.spinner("Optimizing pricing recommendation..."):
+            st.session_state.simple_result = execute_pricing_request(
+                user_inputs,
+                business_assumptions,
+            )
+        st.session_state.simple_scenario = preset_name
+    except (ValueError, TypeError) as error:
+        st.session_state.simple_error = str(error)
+    except Exception:
+        logging.exception("PriceSense analysis failed")
+        st.session_state.simple_error = (
+            "Analysis could not be completed. "
+            "Please review your inputs and try again."
         )
 
 
-    # ------------------------------------------------------------
-    # Execution State (Wait Until User Clicks Analyze & Optimize)
-    # ------------------------------------------------------------
-    if "simple_result" not in st.session_state:
-        st.session_state.simple_result = None
-        st.session_state.simple_error = None
-        st.session_state.simple_scenario = None
 
-    if submitted:
-        st.session_state.simple_result = None
-        st.session_state.simple_error = None
-        st.session_state.simple_scenario = None
+if submitted and st.session_state.simple_result is not None:
+    st.session_state.display_result_stay = stay_date
+    st.session_state.display_result_capacity = business_assumptions["hotel_capacity"]
 
-        user_inputs = {
-            "stay_date": stay_date.isoformat(),
-            "rooms_on_books": int(reservations),
-            "historical_demand_7d": float(demand7),
-            "historical_demand_30d": float(demand30),
-            "historical_adr_30d": float(adr),
-            "historical_retention_rate": float(retention) / 100.0,
-        }
+if st.session_state.simple_error:
+    st.error(st.session_state.simple_error)
 
-        business_assumptions = {
-            "hotel_capacity": int(capacity),
-            "price_elasticity": float(elasticity),
-            "minimum_price_multiplier": float(minimum) / 100.0,
-            "maximum_price_multiplier": float(maximum) / 100.0,
-            "price_increment": float(increment),
-        }
+if submitted and page == "Guide" and st.session_state.simple_result is not None:
+    st.success("Analysis complete. Open Dashboard to compare the results.")
 
-        try:
-            with st.spinner("Optimizing pricing recommendation..."):
-                st.session_state.simple_result = execute_pricing_request(
-                    user_inputs,
-                    business_assumptions,
-                )
-            st.session_state.simple_scenario = preset_name
-        except (ValueError, TypeError) as error:
-            st.session_state.simple_error = str(error)
-        except Exception:
-            logging.exception("PriceSense analysis failed")
-            st.session_state.simple_error = (
-                "Analysis could not be completed. "
-                "Please review your inputs and try again."
-            )
-
-
-
-    if submitted and st.session_state.simple_result is not None:
-        st.session_state.display_result_stay = stay_date
-
-    if st.session_state.simple_error:
-        st.error(st.session_state.simple_error)
-
+if page == "Dashboard":
     result = st.session_state.simple_result
 
     if result is not None:
@@ -569,6 +633,8 @@ if page == "Dashboard":
             delta_color="off",
             help="Net unsold rooms available after adjusting existing reservations by the expected retention rate, rounded down to whole rooms.",
         )
+
+        render_before_after(k, actionable, st.session_state.get("display_result_capacity"))
 
         # Risk Disclosures (if any)
         risk_messages = [
@@ -730,13 +796,6 @@ if page == "Dashboard":
 
 
 else:
-    # Keep form widget values while the dashboard controls are off screen.
-    form_prefixes = ("date_", "rooms_", "adr_", "capacity_", "d7_", "d30_",
-                     "elasticity_", "retention_", "min_", "max_", "increment_")
-    for widget_key in list(st.session_state):
-        if widget_key == "pricing_preset" or widget_key.startswith(form_prefixes):
-            st.session_state[widget_key] = st.session_state[widget_key]
-
     st.header("Guide")
     st.write("PriceSense helps hotel revenue managers compare a reference nightly rate with alternative rates "
              "using the reservations and booking pace known 30 days before a stay.")
