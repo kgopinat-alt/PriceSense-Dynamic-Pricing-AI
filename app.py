@@ -180,6 +180,7 @@ CUSTOM_CSS = (
     ".ps-card-sub { font-size: 0.82rem; color: #64748B; margin-bottom: 0.55rem; }\n"
     "button[kind='primary'] { background-color: #0D9488 !important; border-color: #0D9488 !important; color: #FFFFFF !important; font-weight: 600 !important; }\n"
     "button[kind='primary']:hover { background-color: #0F766E !important; border-color: #0F766E !important; }\n"
+    "button[kind='headerNoPadding'].st-emotion-cache-d7zsuu egyamje15{color: #fff !important;background: #fff !important;}\n"
     "</style>"
 )
 st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
