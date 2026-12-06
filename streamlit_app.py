@@ -46,7 +46,7 @@ CUSTOM_CSS = (
     "/* Hide extra subtitle/pills in Section 2.1 header */\n"
     ".ps-header-subtitle, .ps-header-badges, .ps-badge-row, .header-subtitle, .header-badges { display: none !important; }\n"
     "/* Distinct Deep-Navy Control Rail (Sidebar) */\n"
-    "section[data-testid='stSidebar'] { background-color: #0F233C; border-right: 1px solid #1E3A5F; }\n"
+    "section[data-testid='stSidebar'] { background-color: #25476A; border-right: 1px solid #3D6084; }\n"
     "section[data-testid='stSidebar'] .block-container { padding: 1.35rem 1.15rem; }\n"
     "/* Sidebar Collapse Button (Inside Dark Navy Rail) */\n"
     "section[data-testid='stSidebar'] [data-testid='stSidebarHeader'] button,\n"
@@ -102,12 +102,12 @@ CUSTOM_CSS = (
     "section[data-testid='stSidebar'] h1, section[data-testid='stSidebar'] h2, section[data-testid='stSidebar'] h3,\n"
     "section[data-testid='stSidebar'] p, section[data-testid='stSidebar'] label, section[data-testid='stSidebar'] .stMarkdown,\n"
     "section[data-testid='stSidebar'] [data-testid='stWidgetLabel'] p { color: #F1F5F9 !important; }\n"
-    "section[data-testid='stSidebar'] [data-testid='stCaptionContainer'] p { color: #94A3B8 !important; }\n"
+    "section[data-testid='stSidebar'] [data-testid='stCaptionContainer'] p { color: #E2EDF9 !important; }\n"
     "section[data-testid='stSidebar'] [data-testid='stForm'] {\n"
-    "    border: 1px solid #23436B; background-color: #152D4B; border-radius: 10px; padding: 0.85rem;\n"
+    "    border: 1px solid #527598; background-color: #2D5075; border-radius: 10px; padding: 0.85rem;\n"
     "}\n"
     "section[data-testid='stSidebar'] [data-testid='stExpander'] {\n"
-    "    background-color: #102540; border: 1px solid #264973; border-radius: 8px;\n"
+    "    background-color: #28496D; border: 1px solid #527598; border-radius: 8px;\n"
     "}\n"
     "section[data-testid='stSidebar'] [data-testid='stExpander'] summary,\n"
     "section[data-testid='stSidebar'] [data-testid='stExpander'] summary p { color: #E2E8F0 !important; }\n"
@@ -299,6 +299,11 @@ def render_before_after(kpis, actionable, analyzed_capacity):
         ("Simulated revenue from new bookings", 2, "", ""),
     ]
     st.subheader("Before and after")
+    st.caption(
+        "Expected new sales are calculated from simulated new-booking revenue divided by the room rate. "
+        "Occupancy adds those sales to existing bookings expected to stay. "
+        "Money uses the source currency, and pp means percentage points."
+    )
     after_title = "Recommended rate" if actionable else "Keep reference rate"
     rows = [
         f"| Measure | Reference rate | {after_title} | Change |",
@@ -313,11 +318,7 @@ def render_before_after(kpis, actionable, analyzed_capacity):
             change = f"{delta:+,.{precision}f}{delta_unit}"
         rows.append(f"| {label} | {before_text} | {after_text} | {change} |")
     st.markdown("\n".join(rows))
-    st.caption(
-        "Expected new sales are calculated from simulated new-booking revenue divided by the room rate. "
-        "Occupancy adds those sales to existing bookings expected to stay. "
-        "Money uses the source currency, and pp means percentage points."
-    )
+
 
 
 with st.container(key="pricesense_navigation", width="stretch"):
@@ -769,13 +770,6 @@ if page == "Dashboard":
                 for msg in risk_messages:
                     st.warning(msg)
 
-            st.markdown("**How to read the risk warnings**")
-            st.markdown(
-                "**Potential simulated revenue downside:** The evaluated price produces less revenue "
-                "than reference pricing in at least one modeled demand scenario.\n\n"
-                "**Scenario-dependent optimal price:** A different candidate price produces higher "
-                "simulated revenue in at least one demand scenario."
-            )
             s1, s2, s3 = st.columns(3)
             s1.metric("Lower Demand Bound", f"{whole_rooms_floor(k['lower_demand'])} rooms")
             s2.metric("Baseline Forecast", f"{whole_rooms_floor(k['baseline_demand'])} rooms")
@@ -789,15 +783,12 @@ if page == "Dashboard":
 
         with tab_limits:
             st.markdown(
-                "- **Training data.** The demand forecast was calibrated on historical City Hotel bookings "
-                "at the 30-day decision point. Accuracy may differ at other properties or during unusual events.\n"
-                "- **Guest response to price.** Price elasticity is an assumption you enter. Simulations use "
-                "that assumption to estimate how bookings may respond.\n"
-                "- **Revenue scope.** The simulation estimates revenue from new bookings. It excludes "
-                "operating costs and changes to existing bookings.\n"
-                "- **Rate approval.** A revenue manager reviews and publishes any rate changes."
+                "- **Training data.** Forecasts use historical City Hotel bookings. Accuracy may differ "
+                "at other properties or during unusual events.\n"
+                "- **Guest response.** Simulated bookings depend on the price elasticity you enter.\n"
+                "- **Revenue scope.** The simulation estimates revenue from new bookings and excludes "
+                "operating costs and changes to existing bookings."
             )
-
 
 
     else:
@@ -809,9 +800,6 @@ if page == "Dashboard":
 
 
 else:
-    st.header("Guide")
-    st.write("PriceSense helps hotel revenue managers compare a reference nightly rate with alternative rates "
-             "using the reservations and booking pace known 30 days before a stay.")
     st.subheader("What to enter")
     st.markdown(
         "| Input | What to enter |\n"
@@ -856,28 +844,28 @@ else:
             )
 
 
-    stored_result = st.session_state.get("simple_result")
-    if stored_result is not None:
-        k = stored_result["kpis"]
         st.subheader("Forecast performance")
-        metadata = load_model_metadata() or {}
+        try:
+            metadata = load_model_metadata() or {}
+        except (OSError, ValueError):
+            logging.exception("Unable to read forecast model metadata")
+            metadata = {}
         model_label = metadata.get("model_name", "Random Forest D")
-        mae_val = metadata.get("heldout_mae", 8.15)
+        mae_val = display_value(metadata.get("heldout_mae", 8.15))
+        result_kpis = (st.session_state.simple_result or {}).get("kpis", {})
+        coverage = display_value(result_kpis.get("historical_empirical_coverage_pct", 78.49))
 
         g1, g2, g3 = st.columns(3)
         g1.metric("Forecasting Model", str(model_label))
-        g2.metric("Held-Out MAE", f"{float(mae_val):.2f} rooms")
+        g2.metric("Held-Out MAE", f"{mae_val:.2f} rooms" if mae_val is not None else "Unavailable")
         g3.metric(
             "Historical Coverage",
-            f"{number(k['historical_empirical_coverage_pct'])}%",
+            f"{coverage:.2f}%" if coverage is not None else "Unavailable",
         )
         st.markdown(
             "- **Horizon & Scope:** 30-day advance booking cutoff calibrated on City Hotel historical demand.\n"
             "- **Assumptions:** Price elasticity is user-specified rather than causally estimated from price experiments.\n"
             "- **Execution Policy:** Academic decision-support prototype; no automatic PMS/CRS rate execution."
         )
-
-    else:
-        st.caption("Run an analysis on the Dashboard to see the model's historical performance measures.")
 
 st.caption("PriceSense | Carnegie Mellon University | Tepper School of Business")
