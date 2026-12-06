@@ -1,5 +1,4 @@
 from pathlib import Path
-import inspect
 import logging
 import math
 import sys
@@ -18,13 +17,10 @@ from components.business_presets import (
     get_business_preset,
     get_preset_names,
 )
-from components.ui import (
-    load_styles,
-    render_header,
-)
+from components.ui import load_styles
 
 st.set_page_config(
-    page_title="PriceSense | Hotel Revenue Intelligence",
+    page_title="PriceSense | Hotel Room Pricing Assistant",
     page_icon="📊",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -409,15 +405,39 @@ if submitted:
 # ------------------------------------------------------------
 #  Header & Executive Canvas
 # ------------------------------------------------------------
-header_sig = inspect.signature(render_header)
-header_kwargs = {}
-for param_name in header_sig.parameters:
-    if param_name == "subtitle":
-        header_kwargs["subtitle"] = ""
-    elif param_name in ("badges", "pills", "tags"):
-        header_kwargs[param_name] = []
-
-render_header(**header_kwargs)
+# ------------------------------------------------------------
+# Header & Executive Canvas
+# ------------------------------------------------------------
+st.markdown(
+    """
+    <header class="ps-hero">
+        <div class="ps-hero-eyebrow">
+            HOTEL ROOM PRICING ASSISTANT
+        </div>
+        <div class="ps-hero-title">
+            PriceSense – Dynamic Pricing AI
+        </div>
+        <div class="ps-hero-subtitle">
+            What should you charge for your hotel rooms?
+            <br>
+            Compare room prices based on expected demand,
+            existing reservations and available rooms.
+        </div>
+        <div class="ps-hero-meta">
+            <span class="ps-meta-chip">
+                City Hotel
+            </span>
+            <span class="ps-meta-chip">
+                30 Days Before Arrival
+            </span>
+            <span class="ps-meta-chip">
+                Human Approval Required
+            </span>
+        </div>
+    </header>
+    """,
+    unsafe_allow_html=True,
+)
 
 if st.session_state.simple_error:
     st.error(st.session_state.simple_error)
@@ -681,40 +701,198 @@ if result is not None:
 
 else:
     if not st.session_state.simple_error:
+
+        st.subheader("How to get started")
+
+        step1, step2, step3 = st.columns(3, gap="medium")
+
+        with step1:
+            with st.container(border=True):
+                st.markdown("**1. Enter hotel details**")
+                st.write(
+                    "Choose a preloaded example or "
+                    "modify the hotel details and "
+                    "pricing assumptions in the sidebar."
+                )
+
+        with step2:
+            with st.container(border=True):
+                st.markdown("**2. Compare room prices**")
+                st.write(
+                    "Click Analyze & Optimize to "
+                    "compare possible room prices "
+                    "within your selected limits."
+                )
+
+        with step3:
+            with st.container(border=True):
+                st.markdown("**3. Review your results**")
+                st.write(
+                    "Review the recommended price, "
+                    "expected room demand, simulated "
+                    "revenue and potential risks."
+                )
+
         st.info(
-            "Configure your stay parameters and scenario assumptions in the sidebar, "
-            "then click **Analyze & Optimize** to generate a pricing recommendation."
+            "No file upload is required. "
+            "Start with a preloaded example or enter "
+            "your own values to explore different "
+            "hotel pricing scenarios."
         )
 
+        st.caption(
+            "Preloaded examples are for demonstration "
+            "purposes and do not represent live hotel data. "
+            "Revenue estimates are simulations, "
+            "not guaranteed outcomes."
+        )
 # ------------------------------------------------------------
-# Collapsed About Section at the Bottom of the Page
+# About PriceSense — Data, Accuracy and Limitations
 # ------------------------------------------------------------
-with st.expander("About PriceSense", expanded=False):
+with st.expander(
+    "About PriceSense — Data, Accuracy & Limitations",
+    expanded=False,
+):
+
     st.markdown(
-        "**PriceSense** is an AI-powered hotel revenue management decision-support prototype "
-        "developed at **Carnegie Mellon University's Tepper School of Business**. It helps "
-        "revenue managers evaluate room pricing decisions at the **30-day advance booking cutoff** "
-        "by combining machine learning demand forecasting with constrained price-response optimization."
+        "**PriceSense** is a hotel room pricing "
+        "decision-support application developed as "
+        "an academic project at **Carnegie Mellon "
+        "University's Tepper School of Business**."
+    )
+
+    st.write(
+        "It helps hotel revenue managers decide "
+        "whether to increase, decrease or maintain "
+        "room prices 30 days before a selected "
+        "stay date."
     )
 
     a1, a2 = st.columns(2, gap="medium")
+
+    # --------------------------------------------------------
+    # How the application works
+    # --------------------------------------------------------
     with a1:
-        st.markdown("**How It Works**")
+
+        st.markdown("#### How does it work?")
+
         st.markdown(
-            "- **1. Demand Forecasting:** Predicts remaining incremental room demand and an 80% empirical "
-            "prediction interval using historical booking pace (7-day and 30-day demand) and calendar signals.\n"
-            "- **2. Inventory Accounting:** Adjusts on-the-books reservations by the expected retention rate "
-            "to estimate net available room capacity.\n"
-            "- **3. Guardrailed Optimization:** Evaluates candidate prices within user-defined minimum and "
-            "maximum rate multipliers under an assumed price elasticity to maximize expected incremental revenue."
-        )
-    with a2:
-        st.markdown("**Intended Use & Operational Boundaries**")
-        st.markdown(
-            "- **Decision Support Only:** Designed for human-in-the-loop review; PriceSense does not "
-            "automatically push rate changes to a Property Management System (PMS) or Central Reservation System (CRS).\n"
-            "- **Calibration Scope:** Trained and validated on historical City Hotel reservation data.\n"
-            "- **Currency & Units:** All monetary outputs reflect the source dataset's currency units."
+            "- **Forecast demand:** A trained machine "
+            "learning model estimates additional "
+            "occupied rooms.\n\n"
+            "- **Check room availability:** Existing "
+            "reservations and expected non-retained "
+            "reservations are considered when "
+            "estimating available rooms.\n\n"
+            "- **Compare prices:** The application "
+            "evaluates permitted room prices using "
+            "your selected pricing assumptions.\n\n"
+            "- **Recommend a price:** The application "
+            "identifies the price with the highest "
+            "baseline simulated incremental room "
+            "revenue, when a recommendation is feasible."
         )
 
-st.caption("PriceSense | Carnegie Mellon University | Tepper School of Business")
+        st.markdown("#### What data is used?")
+
+        st.write(
+            "The forecasting model was trained on "
+            "historical Hotel Booking Demand data "
+            "from 2015–2017, restricted to City Hotel."
+        )
+
+        st.write(
+            "The application loads a pre-trained "
+            "Random Forest model. It does not retrain "
+            "the model when you enter new values."
+        )
+
+        st.write(
+            "Preloaded scenarios contain example "
+            "values. You can modify these values "
+            "without uploading a dataset."
+        )
+
+        st.markdown(
+            "[View original dataset source]"
+            "(https://doi.org/10.1016/j.dib.2018.11.001)"
+        )
+
+    # --------------------------------------------------------
+    # Model reliability and limitations
+    # --------------------------------------------------------
+    with a2:
+
+        st.markdown("#### How reliable is the forecast?")
+
+        m1, m2 = st.columns(2)
+
+        m1.metric(
+            "Average forecast error",
+            "8.15 rooms",
+            help=(
+                "Mean absolute error measured on "
+                "historical held-out observations."
+            ),
+        )
+
+        m2.metric(
+            "Historical range coverage",
+            "78.49%",
+            help=(
+                "Percentage of historical held-out "
+                "observations falling within the "
+                "estimated demand range. "
+                "This is not model accuracy."
+            ),
+        )
+
+        st.caption(
+            "These historical evaluation results "
+            "do not guarantee future performance."
+        )
+
+        st.markdown("#### When should you be cautious?")
+
+        st.markdown(
+            "- Hotel conditions differ from the "
+            "historical training data.\n\n"
+            "- Competitor prices, local events or "
+            "unusual demand changes are important.\n\n"
+            "- Price sensitivity or reservation "
+            "retention assumptions are uncertain.\n\n"
+            "- Input values fall outside historical "
+            "training ranges.\n\n"
+            "- Alternative demand scenarios suggest "
+            "potential revenue losses."
+        )
+
+    st.divider()
+
+    st.markdown("#### Important pricing limitations")
+
+    st.warning(
+        "Revenue changes are simulated, not guaranteed. "
+        "Price elasticity is a user-selected assumption "
+        "rather than a causally estimated relationship. "
+        "Under default assumptions and sufficient room "
+        "availability, the recommendation may be "
+        "equivalent to a uniform maximum discount."
+    )
+
+    st.markdown("#### Responsible use")
+
+    st.write(
+        "All monetary values are expressed in source "
+        "currency units (CU). The application is not "
+        "connected to live hotel reservation systems "
+        "and does not automatically change room prices. "
+        "Human review and approval are required before "
+        "implementing any pricing recommendation."
+    )
+
+st.caption(
+    "PriceSense | Carnegie Mellon University | "
+    "Tepper School of Business"
+)
