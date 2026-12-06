@@ -217,6 +217,25 @@ STYLE = """
   padding: 0; margin: 0 0 .35rem; letter-spacing: -.055em; line-height: 1.05; }
 .ps-banner p { color: #e1f3ed; max-width: 65ch; margin: 0; line-height: 1.55; }
 .ps-banner .ps-context { color: #afe6d7; font-size: .85rem; margin-bottom: .65rem; }
+.st-key-pricesense_page {
+  border-bottom: 1px solid #c4d6d0;
+  padding-bottom: .45rem;
+  margin: .15rem 0 .55rem;
+}
+.st-key-pricesense_page button {
+  min-width: 6rem;
+  min-height: 2.75rem;
+  font-weight: 600;
+}
+.st-key-pricesense_page button[aria-pressed="true"] {
+  background-color: #174844;
+  border-color: #174844;
+  color: #fff;
+}
+.st-key-pricesense_page button:focus-visible {
+  outline: 3px solid #569b86;
+  outline-offset: 2px;
+}
 .st-key-verdict { border-radius: 16px; border-top: 3px solid #438f79; }
 [data-testid="stMetricValue"] { font-variant-numeric: tabular-nums; }
 [data-testid="stMarkdownContainer"] table { width: 100%; }
@@ -240,7 +259,15 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-page = st.sidebar.radio("Page", ["Dashboard", "Guide"])
+page = st.segmented_control(
+    "PriceSense pages",
+    ["Dashboard", "Guide"],
+    default="Dashboard",
+    selection_mode="single",
+    required=True,
+    label_visibility="collapsed",
+    key="pricesense_page",
+)
 if page == "Dashboard":
     # ------------------------------------------------------------
     # Left Control Sidebar
