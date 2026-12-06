@@ -46,7 +46,7 @@ CUSTOM_CSS = (
     "/* Hide extra subtitle/pills in Section 2.1 header */\n"
     ".ps-header-subtitle, .ps-header-badges, .ps-badge-row, .header-subtitle, .header-badges { display: none !important; }\n"
     "/* Distinct Deep-Navy Control Rail (Sidebar) */\n"
-    "section[data-testid='stSidebar'] { background-color: #25476A; border-right: 1px solid #3D6084; }\n"
+    "section[data-testid='stSidebar'] { background-color: var(--ps-blue); border-right: 1px solid #3D6084; }\n"
     "section[data-testid='stSidebar'] .block-container { padding: 1.35rem 1.15rem; }\n"
     "/* Sidebar Collapse Button (Inside Dark Navy Rail) */\n"
     "section[data-testid='stSidebar'] [data-testid='stSidebarHeader'] button,\n"
@@ -74,7 +74,7 @@ CUSTOM_CSS = (
     "    opacity: 1 !important;\n"
     "    visibility: visible !important;\n"
     "    color: #F1F5F9 !important;\n"
-    "    background-color: #0F233C !important;\n"
+    "    background-color: var(--ps-blue) !important;\n"
     "    border: 1px solid #1E3A5F !important;\n"
     "    border-radius: 6px !important;\n"
     "}\n"
@@ -104,10 +104,10 @@ CUSTOM_CSS = (
     "section[data-testid='stSidebar'] [data-testid='stWidgetLabel'] p { color: #F1F5F9 !important; }\n"
     "section[data-testid='stSidebar'] [data-testid='stCaptionContainer'] p { color: #E2EDF9 !important; }\n"
     "section[data-testid='stSidebar'] [data-testid='stForm'] {\n"
-    "    border: 1px solid #527598; background-color: #2D5075; border-radius: 10px; padding: 0.85rem;\n"
+    "    border: 1px solid #527598; background-color: var(--ps-blue); border-radius: 10px; padding: 0.85rem;\n"
     "}\n"
     "section[data-testid='stSidebar'] [data-testid='stExpander'] {\n"
-    "    background-color: #28496D; border: 1px solid #527598; border-radius: 8px;\n"
+    "    background-color: var(--ps-blue); border: 1px solid #527598; border-radius: 8px;\n"
     "}\n"
     "section[data-testid='stSidebar'] [data-testid='stExpander'] summary,\n"
     "section[data-testid='stSidebar'] [data-testid='stExpander'] summary p { color: #E2E8F0 !important; }\n"
@@ -178,8 +178,8 @@ CUSTOM_CSS = (
     "[data-testid='stMetricValue'] { font-size: 1.7rem; font-weight: 700; color: #0F233C; }\n"
     ".ps-card-header { font-size: 0.98rem; font-weight: 700; color: #0F233C; margin-bottom: 0.15rem; }\n"
     ".ps-card-sub { font-size: 0.82rem; color: #64748B; margin-bottom: 0.55rem; }\n"
-    "button[kind='primary'] { background-color: #0D9488 !important; border-color: #0D9488 !important; color: #FFFFFF !important; font-weight: 600 !important; }\n"
-    "button[kind='primary']:hover { background-color: #0F766E !important; border-color: #0F766E !important; }\n"
+    "button[kind='primary'] { background-color: var(--ps-blue) !important; border-color: #A9C2DA !important; color: #FFFFFF !important; font-weight: 600 !important; }\n"
+    "button[kind='primary']:hover { background-color: #294C70 !important; border-color: #294C70 !important; }\n"
     "</style>"
 )
 st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
@@ -211,12 +211,13 @@ def get_action_theme_class(actionable: bool, price_change_pct) -> str:
 STYLE = """
 <style>
 .block-container { max-width: 1120px; padding-top: 3.4rem; padding-bottom: 2rem; }
-.ps-banner { background: linear-gradient(115deg, #102d32, #174844);
+:root { --ps-blue: #0F233C; }
+.ps-banner { background: var(--ps-blue);
   border-radius: 20px; padding: clamp(1.2rem, 4vw, 2.65rem); color: #f5fffc; margin-bottom: .7rem; }
 .ps-banner h1 { width: 100%; color: #f5fffc; font-size: clamp(2.25rem, 5vw, 3.75rem);
   padding: 0; margin: 0 0 .35rem; letter-spacing: -.055em; line-height: 1.05; }
-.ps-banner p { color: #e1f3ed; max-width: none; margin: 0; line-height: 1.55; }
-.ps-banner .ps-context { color: #afe6d7; font-size: .85rem; margin-bottom: .65rem; }
+.ps-banner p { color: #F1F5F9; max-width: none; margin: 0; line-height: 1.55; }
+.ps-banner .ps-context { color: #DFEBF7; font-size: .85rem; margin-bottom: .65rem; }
 .st-key-pricesense_navigation {
   width: 100%;
   border-bottom: 1px solid #c4d6d0;
@@ -229,15 +230,24 @@ STYLE = """
   font-weight: 600;
 }
 .st-key-pricesense_page button[aria-pressed="true"] {
-  background-color: #174844;
-  border-color: #174844;
+  background-color: var(--ps-blue);
+  border-color: var(--ps-blue);
   color: #fff;
 }
 .st-key-pricesense_page button:focus-visible {
   outline: 3px solid #569b86;
   outline-offset: 2px;
 }
-.ps-action-card { width: 100%; box-sizing: border-box; }
+div.ps-action-card {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--ps-blue);
+  border-color: #527598;
+}
+div.ps-action-card :is(.ps-hero-label, .ps-action-title, .ps-action-body, .ps-action-meta) {
+  color: #F1F5F9;
+}
+.ps-action-card .ps-action-meta { border-top-color: #7794B1; }
 [data-testid="stMetricValue"] { font-variant-numeric: tabular-nums; }
 [data-testid="stMarkdownContainer"] table { width: 100%; }
 @media (max-width: 600px) {
@@ -245,9 +255,10 @@ STYLE = """
   [data-testid="stMetricValue"] { font-size: 1.25rem; }
 }
 button[kind="primary"], button[kind="primaryFormSubmit"] {
-  background: #12604e; border-color: #12604e; color: white; }
+  background: var(--ps-blue); border-color: #A9C2DA; color: white; }
 button[kind="primary"]:hover, button[kind="primaryFormSubmit"]:hover {
-  background: #0c4c3d; border-color: #0c4c3d; color: white; }
+  background: #294C70; border-color: #A9C2DA; color: white; }
+section[data-testid="stSidebar"] button[kind="primaryFormSubmit"] { border-color: #A9C2DA !important; }
 button:focus-visible, summary:focus-visible { outline: 3px solid #569b86; outline-offset: 3px; }
 </style>
 """
@@ -783,11 +794,9 @@ if page == "Dashboard":
 
         with tab_limits:
             st.markdown(
-                "- **Training data.** Forecasts use historical City Hotel bookings. Accuracy may differ "
-                "at other properties or during unusual events.\n"
-                "- **Guest response.** Simulated bookings depend on the price elasticity you enter.\n"
-                "- **Revenue scope.** The simulation estimates revenue from new bookings and excludes "
-                "operating costs and changes to existing bookings."
+                "- **Horizon & Scope:** 30-day advance booking cutoff calibrated on City Hotel historical demand.\n"
+                "- **Assumptions:** Price elasticity is user-specified rather than causally estimated from price experiments.\n"
+                "- **Execution Policy:** Academic decision-support prototype; no automatic PMS/CRS rate execution."
             )
 
 
@@ -823,26 +832,17 @@ else:
             "by combining machine learning demand forecasting with constrained price-response optimization."
         )
 
-        a1, a2 = st.columns(2, gap="medium")
-        with a1:
-            st.markdown("**How It Works**")
-            st.markdown(
-                "- **1. Demand Forecasting:** Predicts remaining incremental room demand and an 80% empirical "
-                "prediction interval using historical booking pace (7-day and 30-day demand) and calendar signals.\n"
-                "- **2. Inventory Accounting:** Adjusts on-the-books reservations by the expected retention rate "
-                "to estimate net available room capacity.\n"
-                "- **3. Guardrailed Optimization:** Evaluates candidate prices within user-defined minimum and "
-                "maximum rate multipliers under an assumed price elasticity to maximize expected incremental revenue."
-            )
-        with a2:
-            st.markdown("**Intended Use & Operational Boundaries**")
-            st.markdown(
-                "- **Decision Support Only:** Designed for human-in-the-loop review; PriceSense does not "
-                "automatically push rate changes to a Property Management System (PMS) or Central Reservation System (CRS).\n"
-                "- **Calibration Scope:** Trained and validated on historical City Hotel reservation data.\n"
-                "- **Currency & Units:** All monetary outputs reflect the source dataset's currency units."
-            )
+        st.markdown("**How It Works**")
+        st.markdown(
+            "- **1. Demand Forecasting:** Predicts remaining incremental room demand and an 80% empirical "
+            "prediction interval using historical booking pace (7-day and 30-day demand) and calendar signals.\n"
+            "- **2. Inventory Accounting:** Adjusts on-the-books reservations by the expected retention rate "
+            "to estimate net available room capacity.\n"
+            "- **3. Guardrailed Optimization:** Evaluates candidate prices within user-defined minimum and "
+            "maximum rate multipliers under an assumed price elasticity to maximize expected incremental revenue."
+        )
 
+        st.caption("All monetary outputs use the source dataset’s currency units.")
 
         st.subheader("Forecast performance")
         try:
@@ -862,10 +862,6 @@ else:
             "Historical Coverage",
             f"{coverage:.2f}%" if coverage is not None else "Unavailable",
         )
-        st.markdown(
-            "- **Horizon & Scope:** 30-day advance booking cutoff calibrated on City Hotel historical demand.\n"
-            "- **Assumptions:** Price elasticity is user-specified rather than causally estimated from price experiments.\n"
-            "- **Execution Policy:** Academic decision-support prototype; no automatic PMS/CRS rate execution."
-        )
+
 
 st.caption("PriceSense | Carnegie Mellon University | Tepper School of Business")
