@@ -213,8 +213,24 @@ STYLE = """
   border-radius: 20px; padding: clamp(1.2rem, 4vw, 2.65rem); color: #f5fffc; margin-bottom: .7rem; }
 .ps-banner h1 { width: 100%; color: #f5fffc; font-size: clamp(2.25rem, 5vw, 3.75rem);
   padding: 0; margin: 0 0 .35rem; letter-spacing: -.055em; line-height: 1.05; }
-.ps-banner p { color: var(--ps-teal); max-width: none; margin: 0; line-height: 1.55; font-weight: 400; }
+.ps-banner p { color: #FFFFFF; max-width: none; margin: 0; line-height: 1.55; font-weight: 400; }
 .ps-banner .ps-context { color: var(--ps-teal); font-size: .9rem; font-weight: 700; margin-bottom: .65rem; }
+.ps-banner-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  padding: 0;
+  margin: .9rem 0 0;
+  list-style: none;
+}
+.ps-banner-tags li {
+  padding: .28rem .65rem;
+  border: 1px solid #5F7E9F;
+  border-radius: 999px;
+  color: #F1F5F9;
+  font-size: .82rem;
+  line-height: 1.4;
+}
 .st-key-pricesense_navigation {
   width: 100%;
   border-bottom: 1px solid #c4d6d0;
@@ -243,6 +259,9 @@ div.ps-action-card {
 }
 div.ps-action-card :is(.ps-hero-label, .ps-action-title, .ps-action-body, .ps-action-meta) {
   color: #F1F5F9;
+}
+div.ps-action-card:not(.ps-action-hold) :is(.ps-hero-label, .ps-action-title) {
+  color: var(--ps-teal);
 }
 .ps-action-card .ps-action-meta { border-top-color: #7794B1; }
 [data-testid="stMetricValue"] { font-variant-numeric: tabular-nums; }
@@ -282,8 +301,10 @@ st.markdown(STYLE, unsafe_allow_html=True)
 st.markdown(
     '<div class="ps-banner"><div class="ps-context">Hotel Revenue Intelligence</div>'
     '<h1>PriceSense</h1>'
-    '<p>Set room rates with a clearer view of demand.<br>'
-    'Compare projected bookings, occupancy, and revenue at different rates 30 days before check-in.</p></div>',
+    '<p>See how a rate change could affect room sales, occupancy, and revenue.</p>'
+    '<ul class="ps-banner-tags" aria-label="PriceSense scope">'
+    '<li>City Hotel</li><li>30-day forecast horizon</li><li>Human-supervised decisions</li>'
+    '</ul></div>',
     unsafe_allow_html=True,
 )
 
@@ -332,9 +353,15 @@ def friendly_warning(value):
     return text
 
 
+def compact_number(value, places=1, signed=False):
+    rounded = round(value, places) or 0
+    spec = f"{'+' if signed else ''},.{places}f"
+    return format(rounded, spec).rstrip("0").rstrip(".")
+
+
 def room_value(value):
     value = display_value(value)
-    return f"{value:,.1f} rooms" if value is not None else "Unavailable"
+    return f"{compact_number(value)} rooms" if value is not None else "Unavailable"
 
 
 def validate_request(stay, inputs, policy):
@@ -385,7 +412,7 @@ def recommendation_reason(kpis):
     else:
         financial = f"The model estimates {number(after)} in new-booking revenue versus {number(before)} at the reference rate."
     return (
-        f"The {direction} rate changes expected sales from {old_sales:,.1f} to {new_sales:,.1f} rooms. "
+        f"The {direction} rate changes expected sales from {compact_number(old_sales)} to {compact_number(new_sales)} rooms. "
         f"{financial} Demand is the pool of potential bookings. Available rooms cap how many can be sold."
     )
 
@@ -530,12 +557,17 @@ def render_before_after(kpis, actionable, analyzed_capacity):
         "|---|---:|---:|---:|",
     ]
     for (label, precision, unit, delta_unit), initial, suggested in zip(comparison, before, after):
-        before_text = "Unavailable" if initial is None else f"{initial:,.{precision}f}{unit}"
-        after_text = "Unavailable" if suggested is None else f"{suggested:,.{precision}f}{unit}"
+        def formatted(value):
+            if value is None:
+                return "Unavailable"
+            result = compact_number(value, precision) if unit else f"{value:,.{precision}f}"
+            return result + unit
+
+        before_text, after_text = formatted(initial), formatted(suggested)
         change = "Unavailable"
         if initial is not None and suggested is not None:
             delta = round(suggested - initial, precision) or 0
-            change = f"{delta:+,.{precision}f}{delta_unit}"
+            change = (compact_number(delta, precision, signed=True) if unit else f"{delta:+,.{precision}f}") + delta_unit
         rows.append(f"| {label} | {before_text} | {after_text} | {change} |")
     st.markdown("\n".join(rows))
 
@@ -624,7 +656,7 @@ with st.sidebar:
                 max_value=5000.0,
                 value=float(u["historical_demand_7d"]),
                 step=0.1,
-                format="%.4f",
+                format="%.8g",
                 key=f"d7_{preset_name}",
                 help="From your booking history at the decision date. Enter average new rooms booked per day over the last 7 days, such as 12.5.",
             )
@@ -634,7 +666,7 @@ with st.sidebar:
                 max_value=5000.0,
                 value=float(u["historical_demand_30d"]),
                 step=0.1,
-                format="%.4f",
+                format="%.8g",
                 key=f"d30_{preset_name}",
                 help="From your booking history at the decision date. Enter average new rooms booked per day over the last 30 days, such as 12.5.",
             )
@@ -650,35 +682,35 @@ with st.sidebar:
                 help="Enter an assumed response. For example, −1.5 means a small 1% rate increase implies about 1.5% fewer new rooms demanded.",
             )
 
-            retention = st.number_input(
+            retention = st.slider(
                 "Bookings expected to stay (%)",
                 min_value=0.0,
                 max_value=100.0,
                 value=float(u["historical_retention_rate"]) * 100,
-                step=0.1,
-                format="%.4f",
+                step=0.01,
+                format="%.6g",
                 key=f"retention_{preset_name}",
                 help="Estimate from past cancellations and no-shows. Enter 92.5 to assume 92.5% of existing bookings stay.",
             )
 
-            minimum = st.number_input(
+            minimum = st.slider(
                 "Lowest rate (% of reference)",
                 min_value=10.0,
                 max_value=100.0,
                 value=float(a["minimum_price_multiplier"]) * 100,
-                step=0.1,
-                format="%.4f",
+                step=0.01,
+                format="%.6g",
                 key=f"min_{preset_name}",
                 help="Set your policy floor. Enter 80 to allow rates down to 80% of the reference rate.",
             )
 
-            maximum = st.number_input(
+            maximum = st.slider(
                 "Highest rate (% of reference)",
                 min_value=100.0,
                 max_value=500.0,
                 value=float(a["maximum_price_multiplier"]) * 100,
-                step=0.1,
-                format="%.4f",
+                step=0.01,
+                format="%.6g",
                 key=f"max_{preset_name}",
                 help="Set your policy ceiling. Enter 120 to allow rates up to 120% of the reference rate.",
             )
@@ -862,21 +894,36 @@ if page == "Dashboard":
 
         c1, c2, c3 = st.columns(3, gap="medium")
 
+        revenue_pct = k.get("simulated_revenue_change_pct")
+        revenue_change = k.get("simulated_revenue_change")
         c1.metric(
-            "Simulated revenue change",
-            percent(k.get("simulated_revenue_change_pct")) if actionable else "Unavailable",
-            help="Estimated change in revenue from new bookings compared with keeping the reference rate.",
+            "Simulated Revenue Uplift" if revenue_pct is not None and revenue_pct > 0 else "Simulated Revenue Change",
+            percent(revenue_pct) if actionable else "Unavailable",
+            help="Projected percentage and currency change in incremental room revenue relative to holding the reference ADR.",
         )
+        if actionable and revenue_change is not None and math.isfinite(revenue_change):
+            c1.caption(f"{number(revenue_change)} incremental delta")
+
         c2.metric(
-            "Forecast new demand",
+            "Forecast Demand",
             room_value(k.get("baseline_demand")),
-            help="Potential bookings at the reference rate before limiting sales to available rooms.",
+            help="Predicted remaining incremental room demand at the reference price, before limiting sales to available rooms.",
         )
+        lower = display_value(k.get("lower_demand"))
+        upper = display_value(k.get("upper_demand"))
+        if lower is not None and upper is not None and lower <= upper:
+            c2.caption(f"80% target band: {compact_number(lower)}–{compact_number(upper)} rooms")
+
         c3.metric(
-            "Rooms expected to be available",
+            "Available Inventory",
             room_value(k.get("available_inventory")),
-            help="Hotel capacity minus existing bookings expected to stay.",
+            help="Net unsold rooms available after adjusting existing reservations by the expected retention rate.",
         )
+        min_rate = display_value(rec.get("minimum_permitted_price"), .01)
+        max_rate = display_value(rec.get("maximum_permitted_price"), .01)
+        if min_rate is not None and max_rate is not None and min_rate <= max_rate:
+            c3.caption(f"Permitted range: {number(min_rate)}–{number(max_rate)}")
+
         st.caption("Money uses the source currency. Forecasts, room sales, and revenue are simulated estimates.")
 
         # ------------------------------------------------------------
