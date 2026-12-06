@@ -215,22 +215,6 @@ STYLE = """
   padding: 0; margin: 0 0 .35rem; letter-spacing: -.055em; line-height: 1.05; }
 .ps-banner p { color: #FFFFFF; max-width: none; margin: 0; line-height: 1.55; font-weight: 400; }
 .ps-banner .ps-context { color: var(--ps-teal); font-size: .9rem; font-weight: 700; margin-bottom: .65rem; }
-.ps-banner-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .5rem;
-  padding: 0;
-  margin: .9rem 0 0;
-  list-style: none;
-}
-.ps-banner-tags li {
-  padding: .28rem .65rem;
-  border: 1px solid #5F7E9F;
-  border-radius: 999px;
-  color: #F1F5F9;
-  font-size: .82rem;
-  line-height: 1.4;
-}
 .st-key-pricesense_navigation {
   width: 100%;
   border-bottom: 1px solid #c4d6d0;
@@ -263,8 +247,25 @@ div.ps-action-card :is(.ps-hero-label, .ps-action-title, .ps-action-body, .ps-ac
 div.ps-action-card:not(.ps-action-hold) :is(.ps-hero-label, .ps-action-title) {
   color: var(--ps-teal);
 }
-.ps-action-card .ps-action-meta { border-top-color: #7794B1; }
+.ps-hero-price-plain { margin-bottom: .85rem; }
+.ps-hero-price-plain .ps-hero-label { margin-bottom: .45rem; }
+.ps-hero-price-plain :is(.ps-hero-delta, .ps-hero-delta-muted) { margin-top: .65rem; }
+div.ps-action-card { padding: 1.35rem 1.5rem; }
+.ps-action-card .ps-hero-label { margin-bottom: .55rem; }
+.ps-action-card .ps-action-title { margin-bottom: .7rem; }
+.ps-action-card .ps-action-meta {
+  border-top-color: #7794B1;
+  margin-top: .95rem;
+  padding-top: .8rem;
+  line-height: 1.55;
+}
 [data-testid="stMetricValue"] { font-variant-numeric: tabular-nums; }
+:is(.st-key-pricing_kpi_revenue, .st-key-pricing_kpi_demand, .st-key-pricing_kpi_inventory) [data-testid="stMetric"] {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+}
 [data-testid="stMarkdownContainer"] table { width: 100%; }
 @media (max-width: 600px) {
   .block-container { padding-left: 1rem; padding-right: 1rem; }
@@ -301,10 +302,7 @@ st.markdown(STYLE, unsafe_allow_html=True)
 st.markdown(
     '<div class="ps-banner"><div class="ps-context">Hotel Revenue Intelligence</div>'
     '<h1>PriceSense</h1>'
-    '<p>See how a rate change could affect room sales, occupancy, and revenue.</p>'
-    '<ul class="ps-banner-tags" aria-label="PriceSense scope">'
-    '<li>City Hotel</li><li>30-day forecast horizon</li><li>Human-supervised decisions</li>'
-    '</ul></div>',
+    '<p>See how a rate change could affect room sales, occupancy, and revenue.</p></div>',
     unsafe_allow_html=True,
 )
 
@@ -390,31 +388,6 @@ def validate_request(stay, inputs, policy):
     if math.ceil(span / policy["price_increment"]) + 2 > 10_000:
         return "This would test more than 10,000 rates. Increase the rate step or narrow the price limits."
     return None
-
-
-def recommendation_reason(kpis):
-    reference = display_value(kpis.get("reference_price"), .01)
-    recommended = display_value(kpis.get("recommended_price"), .01)
-    before = display_value(kpis.get("reference_incremental_revenue"))
-    after = display_value(kpis.get("simulated_incremental_revenue"))
-    if None in (reference, recommended, before, after):
-        return "The recommendation compares simulated revenue from new bookings across the allowed rates."
-    if round(reference, 2) == round(recommended, 2):
-        return "The reference rate matches the recommended rate. Holding it gives the same expected sales and simulated revenue."
-    direction = "higher" if recommended > reference else "lower"
-    old_sales, new_sales = before / reference, after / recommended
-    if math.isclose(after, before, abs_tol=.01):
-        financial = "Both rates produce about the same simulated new-booking revenue."
-    elif after > before and new_sales < old_sales:
-        financial = "The higher amount earned per booking more than offsets the expected drop in sales."
-    elif after > before and new_sales > old_sales:
-        financial = "The extra expected bookings make up for the lower amount earned per booking." if recommended < reference else "Both forecast sales and revenue are higher at the suggested rate."
-    else:
-        financial = f"The model estimates {number(after)} in new-booking revenue versus {number(before)} at the reference rate."
-    return (
-        f"The {direction} rate changes expected sales from {compact_number(old_sales)} to {compact_number(new_sales)} rooms. "
-        f"{financial} Demand is the pool of potential bookings. Available rooms cap how many can be sold."
-    )
 
 
 def chart_points(candidates, kpis, elasticity):
@@ -594,9 +567,9 @@ with st.sidebar:
 
     preset_names = list(get_preset_names())
     preset_name = st.selectbox(
-        "Example starting point",
+        "Starting point",
         preset_names,
-        format_func=lambda name: "Example · " + friendly_label(name),
+        format_func=friendly_label,
         key="pricing_preset",
         help="Loads sample inputs and assumptions. Replace them with your own hotel records or planned assumptions.",
     )
@@ -692,6 +665,7 @@ with st.sidebar:
                 key=f"retention_{preset_name}",
                 help="Estimate from past cancellations and no-shows. Enter 92.5 to assume 92.5% of existing bookings stay.",
             )
+            st.caption(f"Selected: {compact_number(retention, 2)}% · Range: 0–100%")
 
             minimum = st.slider(
                 "Lowest rate (% of reference)",
@@ -703,6 +677,7 @@ with st.sidebar:
                 key=f"min_{preset_name}",
                 help="Set your policy floor. Enter 80 to allow rates down to 80% of the reference rate.",
             )
+            st.caption(f"Selected: {compact_number(minimum, 2)}% · Range: 10–100%")
 
             maximum = st.slider(
                 "Highest rate (% of reference)",
@@ -714,6 +689,7 @@ with st.sidebar:
                 key=f"max_{preset_name}",
                 help="Set your policy ceiling. Enter 120 to allow rates up to 120% of the reference rate.",
             )
+            st.caption(f"Selected: {compact_number(maximum, 2)}% · Range: 100–500%")
 
             increment = st.number_input(
                 "Rate step (currency units)",
@@ -880,8 +856,6 @@ if page == "Dashboard":
                 "</div>"
             )
         st.markdown(action_html, unsafe_allow_html=True)
-        if actionable:
-            st.write(recommendation_reason(k))
         if result_stay - timedelta(days=30) > date.today():
             st.caption("The decision date is in the future. The booking inputs and resulting forecasts are hypothetical.")
         if not -2.0 <= elasticity <= -.5:
@@ -896,33 +870,36 @@ if page == "Dashboard":
 
         revenue_pct = k.get("simulated_revenue_change_pct")
         revenue_change = k.get("simulated_revenue_change")
-        c1.metric(
-            "Simulated Revenue Uplift" if revenue_pct is not None and revenue_pct > 0 else "Simulated Revenue Change",
-            percent(revenue_pct) if actionable else "Unavailable",
-            help="Projected percentage and currency change in incremental room revenue relative to holding the reference ADR.",
-        )
-        if actionable and revenue_change is not None and math.isfinite(revenue_change):
-            c1.caption(f"{number(revenue_change)} incremental delta")
+        with c1.container(border=True, key="pricing_kpi_revenue"):
+            st.metric(
+                "Simulated Revenue Uplift" if revenue_pct is not None and revenue_pct > 0 else "Simulated Revenue Change",
+                percent(revenue_pct) if actionable else "Unavailable",
+                help="Projected percentage and currency change in incremental room revenue relative to holding the reference ADR.",
+            )
+            if actionable and revenue_change is not None and math.isfinite(revenue_change):
+                st.caption(f"{number(revenue_change)} incremental delta")
 
-        c2.metric(
-            "Forecast Demand",
-            room_value(k.get("baseline_demand")),
-            help="Predicted remaining incremental room demand at the reference price, before limiting sales to available rooms.",
-        )
-        lower = display_value(k.get("lower_demand"))
-        upper = display_value(k.get("upper_demand"))
-        if lower is not None and upper is not None and lower <= upper:
-            c2.caption(f"80% target band: {compact_number(lower)}–{compact_number(upper)} rooms")
+        with c2.container(border=True, key="pricing_kpi_demand"):
+            st.metric(
+                "Forecast Demand",
+                room_value(k.get("baseline_demand")),
+                help="Predicted remaining incremental room demand at the reference price, before limiting sales to available rooms.",
+            )
+            lower = display_value(k.get("lower_demand"))
+            upper = display_value(k.get("upper_demand"))
+            if lower is not None and upper is not None and lower <= upper:
+                st.caption(f"80% target band: {compact_number(lower)}–{compact_number(upper)} rooms")
 
-        c3.metric(
-            "Available Inventory",
-            room_value(k.get("available_inventory")),
-            help="Net unsold rooms available after adjusting existing reservations by the expected retention rate.",
-        )
-        min_rate = display_value(rec.get("minimum_permitted_price"), .01)
-        max_rate = display_value(rec.get("maximum_permitted_price"), .01)
-        if min_rate is not None and max_rate is not None and min_rate <= max_rate:
-            c3.caption(f"Permitted range: {number(min_rate)}–{number(max_rate)}")
+        with c3.container(border=True, key="pricing_kpi_inventory"):
+            st.metric(
+                "Available Inventory",
+                room_value(k.get("available_inventory")),
+                help="Net unsold rooms available after adjusting existing reservations by the expected retention rate.",
+            )
+            min_rate = display_value(rec.get("minimum_permitted_price"), .01)
+            max_rate = display_value(rec.get("maximum_permitted_price"), .01)
+            if min_rate is not None and max_rate is not None and min_rate <= max_rate:
+                st.caption(f"Permitted range: {number(min_rate)}–{number(max_rate)}")
 
         st.caption("Money uses the source currency. Forecasts, room sales, and revenue are simulated estimates.")
 
@@ -1051,11 +1028,6 @@ if page == "Dashboard":
                     st.warning(msg)
 
             render_training_ranges(result, user_inputs)
-            coverage = display_value(k.get("historical_empirical_coverage_pct", 78.49))
-            coverage_note = f" Historical coverage was {coverage:.2f}%." if coverage is not None and coverage <= 100 else ""
-            st.caption("The low and high values form a prediction range for demand before room limits. "
-                       "The model targets 80% coverage." + coverage_note +
-                       " The recommended rate can earn less than the reference rate in some scenarios.")
             s1, s2, s3 = st.columns(3)
             s1.metric("Lower demand estimate", room_value(k.get("lower_demand")))
             s2.metric("Central demand estimate", room_value(k.get("baseline_demand")))
