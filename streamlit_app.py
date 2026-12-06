@@ -217,7 +217,8 @@ STYLE = """
   padding: 0; margin: 0 0 .35rem; letter-spacing: -.055em; line-height: 1.05; }
 .ps-banner p { color: #e1f3ed; max-width: none; margin: 0; line-height: 1.55; }
 .ps-banner .ps-context { color: #afe6d7; font-size: .85rem; margin-bottom: .65rem; }
-.st-key-pricesense_page {
+.st-key-pricesense_navigation {
+  width: 100%;
   border-bottom: 1px solid #c4d6d0;
   padding-bottom: .45rem;
   margin: .15rem 0 .55rem;
@@ -236,7 +237,7 @@ STYLE = """
   outline: 3px solid #569b86;
   outline-offset: 2px;
 }
-.st-key-verdict { border-radius: 16px; border-top: 3px solid #438f79; }
+.ps-action-card { width: 100%; box-sizing: border-box; }
 [data-testid="stMetricValue"] { font-variant-numeric: tabular-nums; }
 [data-testid="stMarkdownContainer"] table { width: 100%; }
 @media (max-width: 600px) {
@@ -319,15 +320,17 @@ def render_before_after(kpis, actionable, analyzed_capacity):
     )
 
 
-page = st.segmented_control(
-    "PriceSense pages",
-    ["Guide", "Dashboard"],
-    default="Guide",
-    selection_mode="single",
-    required=True,
-    label_visibility="collapsed",
-    key="pricesense_page",
-)
+with st.container(key="pricesense_navigation", width="stretch"):
+    page = st.segmented_control(
+        "PriceSense pages",
+        ["Guide", "Dashboard"],
+        default="Guide",
+        selection_mode="single",
+        required=True,
+        label_visibility="collapsed",
+        key="pricesense_page",
+    )
+
 # ------------------------------------------------------------
 # Left Control Sidebar
 # ------------------------------------------------------------
@@ -547,61 +550,56 @@ if page == "Dashboard":
         action_theme = get_action_theme_class(actionable, k.get("price_change_pct"))
 
         # ------------------------------------------------------------
-        # Top Focal Row:  Recommended Price + Colored Action
-        # ------------------------------------------------------------
-        hero_left, hero_right = st.columns([1, 1.45], gap="large")
+        # Recommended price and full-width action card
+        if actionable:
+            price_html = (
+                "<div class='ps-hero-price-plain'>"
+                "<div class='ps-hero-label'>Recommended Room Price</div>"
+                f"<div class='ps-hero-price'>{number(k['recommended_price'])}</div>"
+                f"<div class='ps-hero-delta'>{percent(k['price_change_pct'])} vs. reference ({number(k['reference_price'])})</div>"
+                "</div>"
+            )
+        else:
+            price_html = (
+                "<div class='ps-hero-price-plain'>"
+                "<div class='ps-hero-label'>Recommended Room Price</div>"
+                "<div class='ps-hero-price'>No Action</div>"
+                f"<div class='ps-hero-delta-muted'>Reference rate: {number(k['reference_price'])}</div>"
+                "</div>"
+            )
+        st.markdown(price_html, unsafe_allow_html=True)
 
-        with hero_left:
-            if actionable:
-                left_html = (
-                    "<div class='ps-hero-price-plain'>"
-                    "<div class='ps-hero-label'>Recommended Room Price</div>"
-                    f"<div class='ps-hero-price'>{number(k['recommended_price'])}</div>"
-                    f"<div class='ps-hero-delta'>{percent(k['price_change_pct'])} vs. reference ({number(k['reference_price'])})</div>"
-                    "</div>"
-                )
-            else:
-                left_html = (
-                    "<div class='ps-hero-price-plain'>"
-                    "<div class='ps-hero-label'>Recommended Room Price</div>"
-                    "<div class='ps-hero-price'>No Action</div>"
-                    f"<div class='ps-hero-delta-muted'>Reference rate: {number(k['reference_price'])}</div>"
-                    "</div>"
-                )
-            st.markdown(left_html, unsafe_allow_html=True)
-
-        with hero_right:
-            if actionable:
-                right_html = (
-                    f"<div class='ps-action-card {action_theme}'>"
-                    "<div class='ps-hero-label'>Recommended Pricing Action</div>"
-                    f"<div class='ps-action-title'>{rec['recommended_action']}</div>"
-                    "<div class='ps-action-body'>"
-                    f"Adjust room rate from <strong>{number(k['reference_price'])}</strong> to "
-                    f"<strong>{number(k['recommended_price'])}</strong> ({percent(k['price_change_pct'])}) "
-                    f"within policy guardrails ({number(rec.get('minimum_permitted_price'))}&ndash;{number(rec.get('maximum_permitted_price'))})."
-                    "</div>"
-                    "<div class='ps-action-meta'>"
-                    f"Scenario: <strong>{st.session_state.simple_scenario}</strong> &bull; "
-                    f"Stay Date: <strong>{result_stay.strftime('%b %d, %Y')}</strong> &bull; "
-                    f"30-day pricing decision: <strong>{decision_date}</strong>"
-                    "</div>"
-                    "</div>"
-                )
-            else:
-                right_html = (
-                    f"<div class='ps-action-card {action_theme}'>"
-                    "<div class='ps-hero-label'>Decision Status</div>"
-                    f"<div class='ps-action-title'>{rec['recommendation_status']}</div>"
-                    f"<div class='ps-action-body'>{rec['recommendation_explanation']}</div>"
-                    "<div class='ps-action-meta'>"
-                    f"Scenario: <strong>{st.session_state.simple_scenario}</strong> &bull; "
-                    f"Stay Date: <strong>{result_stay.strftime('%b %d, %Y')}</strong> &bull; "
-                    f"30-day pricing decision: <strong>{decision_date}</strong>"
-                    "</div>"
-                    "</div>"
-                )
-            st.markdown(right_html, unsafe_allow_html=True)
+        if actionable:
+            action_html = (
+                f"<div class='ps-action-card {action_theme}'>"
+                "<div class='ps-hero-label'>Recommended Pricing Action</div>"
+                f"<div class='ps-action-title'>{rec['recommended_action']}</div>"
+                "<div class='ps-action-body'>"
+                f"Adjust room rate from <strong>{number(k['reference_price'])}</strong> to "
+                f"<strong>{number(k['recommended_price'])}</strong> ({percent(k['price_change_pct'])}) "
+                f"within policy guardrails ({number(rec.get('minimum_permitted_price'))}&ndash;{number(rec.get('maximum_permitted_price'))})."
+                "</div>"
+                "<div class='ps-action-meta'>"
+                f"Scenario: <strong>{st.session_state.simple_scenario}</strong> &bull; "
+                f"Stay Date: <strong>{result_stay.strftime('%b %d, %Y')}</strong> &bull; "
+                f"30-day pricing decision: <strong>{decision_date}</strong>"
+                "</div>"
+                "</div>"
+            )
+        else:
+            action_html = (
+                f"<div class='ps-action-card {action_theme}'>"
+                "<div class='ps-hero-label'>Decision Status</div>"
+                f"<div class='ps-action-title'>{rec['recommendation_status']}</div>"
+                f"<div class='ps-action-body'>{rec['recommendation_explanation']}</div>"
+                "<div class='ps-action-meta'>"
+                f"Scenario: <strong>{st.session_state.simple_scenario}</strong> &bull; "
+                f"Stay Date: <strong>{result_stay.strftime('%b %d, %Y')}</strong> &bull; "
+                f"30-day pricing decision: <strong>{decision_date}</strong>"
+                "</div>"
+                "</div>"
+            )
+        st.markdown(action_html, unsafe_allow_html=True)
 
         # ------------------------------------------------------------
         # Divider Line Before Supporting Operational Metrics
@@ -634,26 +632,15 @@ if page == "Dashboard":
             help="Net unsold rooms available after adjusting existing reservations by the expected retention rate, rounded down to whole rooms.",
         )
 
-        render_before_after(k, actionable, st.session_state.get("display_result_capacity"))
-
-        # Risk Disclosures (if any)
-        risk_messages = [
-            f"**{w.get('title', w.get('code', 'Advisory'))}:** {w.get('message', '')}"
-            for w in result["warnings"]
-            if w.get("severity") in ("warning", "error")
-        ]
-        if risk_messages:
-            for msg in risk_messages:
-                st.warning(msg)
-
         # ------------------------------------------------------------
         # Side-by-Side Visual Row
         # ------------------------------------------------------------
-        tab_graphs, tab_bench, tab_scen, tab_limits = st.tabs(
-            ["Graphs", "Compare pricing strategies", "Demand & risk", "Limitations"]
+        tab_comparison, tab_bench, tab_scen, tab_limits = st.tabs(
+            ["Rate comparison", "Compare pricing strategies", "Demand & risk", "Limitations"]
         )
 
-        with tab_graphs:
+        with tab_comparison:
+            render_before_after(k, actionable, st.session_state.get("display_result_capacity"))
             if actionable:
                 col_left, col_right = st.columns([1, 1.35], gap="medium")
 
@@ -738,7 +725,7 @@ if page == "Dashboard":
                         )
                         st.plotly_chart(fig_curve, use_container_width=True)
             else:
-                st.info("Revenue graphs are available when the analysis returns a rate recommendation.")
+                st.info("Revenue charts are available when the analysis returns a rate recommendation.")
 
         with tab_bench:
             benchmarks = result["benchmark_comparison"]
@@ -772,6 +759,23 @@ if page == "Dashboard":
             )
 
         with tab_scen:
+            # Risk Disclosures (if any)
+            risk_messages = [
+                f"**{w.get('title', w.get('code', 'Advisory'))}:** {w.get('message', '')}"
+                for w in result["warnings"]
+                if w.get("severity") in ("warning", "error")
+            ]
+            if risk_messages:
+                for msg in risk_messages:
+                    st.warning(msg)
+
+            st.markdown("**How to read the risk warnings**")
+            st.markdown(
+                "**Potential simulated revenue downside:** The evaluated price produces less revenue "
+                "than reference pricing in at least one modeled demand scenario.\n\n"
+                "**Scenario-dependent optimal price:** A different candidate price produces higher "
+                "simulated revenue in at least one demand scenario."
+            )
             s1, s2, s3 = st.columns(3)
             s1.metric("Lower Demand Bound", f"{whole_rooms_floor(k['lower_demand'])} rooms")
             s2.metric("Baseline Forecast", f"{whole_rooms_floor(k['baseline_demand'])} rooms")
