@@ -1,11 +1,10 @@
+from pathlib import Path
 from datetime import date, timedelta
 from html import escape
 import inspect
 import logging
-import math
-from pathlib import Path
 import sys
-
+import math
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
