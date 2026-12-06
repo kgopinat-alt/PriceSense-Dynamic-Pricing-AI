@@ -321,8 +321,8 @@ def render_before_after(kpis, actionable, analyzed_capacity):
 
 page = st.segmented_control(
     "PriceSense pages",
-    ["Dashboard", "Guide"],
-    default="Dashboard",
+    ["Guide", "Dashboard"],
+    default="Guide",
     selection_mode="single",
     required=True,
     label_visibility="collapsed",
