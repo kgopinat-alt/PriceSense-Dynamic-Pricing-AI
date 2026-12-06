@@ -213,9 +213,9 @@ STYLE = """
 .block-container { max-width: 1120px; padding-top: 3.4rem; padding-bottom: 2rem; }
 .ps-banner { background: linear-gradient(115deg, #102d32, #174844);
   border-radius: 20px; padding: clamp(1.2rem, 4vw, 2.65rem); color: #f5fffc; margin-bottom: .7rem; }
-.ps-banner h1 { color: #f5fffc; font-size: clamp(2.25rem, 5vw, 3.75rem);
+.ps-banner h1 { width: 100%; color: #f5fffc; font-size: clamp(2.25rem, 5vw, 3.75rem);
   padding: 0; margin: 0 0 .35rem; letter-spacing: -.055em; line-height: 1.05; }
-.ps-banner p { color: #e1f3ed; max-width: 65ch; margin: 0; line-height: 1.55; }
+.ps-banner p { color: #e1f3ed; max-width: none; margin: 0; line-height: 1.55; }
 .ps-banner .ps-context { color: #afe6d7; font-size: .85rem; margin-bottom: .65rem; }
 .st-key-pricesense_page {
   border-bottom: 1px solid #c4d6d0;
@@ -649,99 +649,96 @@ if page == "Dashboard":
         # ------------------------------------------------------------
         # Side-by-Side Visual Row
         # ------------------------------------------------------------
-        if actionable:
-            col_left, col_right = st.columns([1, 1.35], gap="medium")
-
-            with col_left:
-                with st.container(border=True):
-                    st.markdown(
-                        "<div class='ps-card-header'>Incremental Revenue Comparison</div>"
-                        "<div class='ps-card-sub'>Simulated incremental revenue at reference vs. recommended rate</div>",
-                        unsafe_allow_html=True,
-                    )
-                    ref_rev = k["reference_incremental_revenue"]
-                    rec_rev = k["simulated_incremental_revenue"]
-                    max_y = max(ref_rev, rec_rev)
-
-                    fig_bar = go.Figure(
-                        go.Bar(
-                            x=["Reference Rate", "Recommended Rate"],
-                            y=[ref_rev, rec_rev],
-                            marker_color=["#94A3B8", "#0D9488"],
-                            text=[number(ref_rev), number(rec_rev)],
-                            textposition="outside",
-                            width=0.45,
-                        )
-                    )
-                    fig_bar.update_layout(
-                        height=290,
-                        margin=dict(l=10, r=10, t=20, b=10),
-                        yaxis_title="Incremental revenue",
-                        yaxis=dict(
-                            rangemode="tozero",
-                            range=[0, max_y * 1.2 if max_y > 0 else 10],
-                            gridcolor="#F1F5F9",
-                        ),
-                        xaxis=dict(showgrid=False),
-                        showlegend=False,
-                        plot_bgcolor="#FFFFFF",
-                        paper_bgcolor="#FFFFFF",
-                    )
-                    st.plotly_chart(fig_bar, use_container_width=True)
-
-            with col_right:
-                with st.container(border=True):
-                    st.markdown(
-                        "<div class='ps-card-header'>Candidate Price Response Curve</div>"
-                        "<div class='ps-card-sub'>Simulated incremental revenue across all policy-permitted prices</div>",
-                        unsafe_allow_html=True,
-                    )
-                    candidates = result["candidate_simulation"]
-
-                    fig_curve = go.Figure(
-                        go.Scatter(
-                            x=candidates["candidate_price"],
-                            y=candidates["baseline_incremental_revenue"],
-                            mode="lines",
-                            name="Simulated Revenue",
-                            line=dict(color="#0F233C", width=3),
-                        )
-                    )
-                    fig_curve.add_vline(
-                        x=k["reference_price"],
-                        line_dash="dot",
-                        line_color="#64748B",
-                        annotation_text=f"Ref ({number(k['reference_price'])})",
-                        annotation_position="top left",
-                    )
-                    fig_curve.add_vline(
-                        x=k["recommended_price"],
-                        line_dash="dash",
-                        line_color="#0D9488",
-                        annotation_text=f"Rec ({number(k['recommended_price'])})",
-                        annotation_position="top right",
-                    )
-                    fig_curve.update_layout(
-                        height=290,
-                        margin=dict(l=10, r=10, t=25, b=10),
-                        xaxis_title="Candidate room price",
-                        yaxis_title="Simulated incremental revenue",
-                        yaxis=dict(gridcolor="#F1F5F9"),
-                        xaxis=dict(gridcolor="#F1F5F9"),
-                        plot_bgcolor="#FFFFFF",
-                        paper_bgcolor="#FFFFFF",
-                    )
-                    st.plotly_chart(fig_curve, use_container_width=True)
-
-        # ------------------------------------------------------------
-        # Compact Bottom Tabs for Analytical Deep Dives
-        # ------------------------------------------------------------
-        tab_bench, tab_scen = st.tabs(
-            [
-                "Compare pricing strategies",
-                "Demand & risk",
-            ]
+        tab_graphs, tab_bench, tab_scen, tab_limits = st.tabs(
+            ["Graphs", "Compare pricing strategies", "Demand & risk", "Limitations"]
         )
+
+        with tab_graphs:
+            if actionable:
+                col_left, col_right = st.columns([1, 1.35], gap="medium")
+
+                with col_left:
+                    with st.container(border=True):
+                        st.markdown(
+                            "<div class='ps-card-header'>Incremental Revenue Comparison</div>"
+                            "<div class='ps-card-sub'>Simulated incremental revenue at reference vs. recommended rate</div>",
+                            unsafe_allow_html=True,
+                        )
+                        ref_rev = k["reference_incremental_revenue"]
+                        rec_rev = k["simulated_incremental_revenue"]
+                        max_y = max(ref_rev, rec_rev)
+
+                        fig_bar = go.Figure(
+                            go.Bar(
+                                x=["Reference Rate", "Recommended Rate"],
+                                y=[ref_rev, rec_rev],
+                                marker_color=["#94A3B8", "#0D9488"],
+                                text=[number(ref_rev), number(rec_rev)],
+                                textposition="outside",
+                                width=0.45,
+                            )
+                        )
+                        fig_bar.update_layout(
+                            height=290,
+                            margin=dict(l=10, r=10, t=20, b=10),
+                            yaxis_title="Incremental revenue",
+                            yaxis=dict(
+                                rangemode="tozero",
+                                range=[0, max_y * 1.2 if max_y > 0 else 10],
+                                gridcolor="#F1F5F9",
+                            ),
+                            xaxis=dict(showgrid=False),
+                            showlegend=False,
+                            plot_bgcolor="#FFFFFF",
+                            paper_bgcolor="#FFFFFF",
+                        )
+                        st.plotly_chart(fig_bar, use_container_width=True)
+
+                with col_right:
+                    with st.container(border=True):
+                        st.markdown(
+                            "<div class='ps-card-header'>Candidate Price Response Curve</div>"
+                            "<div class='ps-card-sub'>Simulated incremental revenue across all policy-permitted prices</div>",
+                            unsafe_allow_html=True,
+                        )
+                        candidates = result["candidate_simulation"]
+
+                        fig_curve = go.Figure(
+                            go.Scatter(
+                                x=candidates["candidate_price"],
+                                y=candidates["baseline_incremental_revenue"],
+                                mode="lines",
+                                name="Simulated Revenue",
+                                line=dict(color="#0F233C", width=3),
+                            )
+                        )
+                        fig_curve.add_vline(
+                            x=k["reference_price"],
+                            line_dash="dot",
+                            line_color="#64748B",
+                            annotation_text=f"Ref ({number(k['reference_price'])})",
+                            annotation_position="top left",
+                        )
+                        fig_curve.add_vline(
+                            x=k["recommended_price"],
+                            line_dash="dash",
+                            line_color="#0D9488",
+                            annotation_text=f"Rec ({number(k['recommended_price'])})",
+                            annotation_position="top right",
+                        )
+                        fig_curve.update_layout(
+                            height=290,
+                            margin=dict(l=10, r=10, t=25, b=10),
+                            xaxis_title="Candidate room price",
+                            yaxis_title="Simulated incremental revenue",
+                            yaxis=dict(gridcolor="#F1F5F9"),
+                            xaxis=dict(gridcolor="#F1F5F9"),
+                            plot_bgcolor="#FFFFFF",
+                            paper_bgcolor="#FFFFFF",
+                        )
+                        st.plotly_chart(fig_curve, use_container_width=True)
+            else:
+                st.info("Revenue graphs are available when the analysis returns a rate recommendation.")
 
         with tab_bench:
             benchmarks = result["benchmark_comparison"]
@@ -785,6 +782,18 @@ if page == "Dashboard":
                     hide_index=True,
                     use_container_width=True,
                 )
+
+        with tab_limits:
+            st.markdown(
+                "- **Training data.** The demand forecast was calibrated on historical City Hotel bookings "
+                "at the 30-day decision point. Accuracy may differ at other properties or during unusual events.\n"
+                "- **Guest response to price.** Price elasticity is an assumption you enter. Simulations use "
+                "that assumption to estimate how bookings may respond.\n"
+                "- **Revenue scope.** The simulation estimates revenue from new bookings. It excludes "
+                "operating costs and changes to existing bookings.\n"
+                "- **Rate approval.** A revenue manager reviews and publishes any rate changes."
+            )
+
 
 
     else:
