@@ -276,6 +276,12 @@ button[kind="primary"], button[kind="primaryFormSubmit"] {
 button[kind="primary"]:hover, button[kind="primaryFormSubmit"]:hover {
   background: #294C70; border-color: #A9C2DA; color: white; }
 section[data-testid="stSidebar"] .ps-sidebar-heading { color: var(--ps-teal) !important; }
+section[data-testid="stSidebar"] [data-testid="stSliderTickBar"] {
+  opacity: 1 !important;
+}
+section[data-testid="stSidebar"] [data-testid="stSliderTickBar"] :is(p, span) {
+  color: #F1F5F9 !important;
+}
 section[data-testid="stSidebar"] [data-testid="stExpander"] details,
 section[data-testid="stSidebar"] [data-testid="stExpander"] summary,
 section[data-testid="stSidebar"] [data-testid="stExpanderDetails"] {
@@ -624,24 +630,22 @@ with st.sidebar:
         with st.expander("Booking pace and price limits", expanded=False):
             st.caption("Booking pace comes from hotel records. Retention, price response, and price limits are assumptions.")
             demand7 = st.number_input(
-                "7-day booking pace (rooms/day)",
-                min_value=0.0,
-                max_value=5000.0,
-                value=float(u["historical_demand_7d"]),
-                step=0.1,
-                format="%.8g",
+                "7-day booking pace (Rooms per day)",
+                min_value=0,
+                max_value=5000,
+                value=round(float(u["historical_demand_7d"])),
+                step=1,
                 key=f"d7_{preset_name}",
-                help="From your booking history at the decision date. Enter average new rooms booked per day over the last 7 days, such as 12.5.",
+                help="From your booking history at the decision date. Enter average new rooms booked per day over the last 7 days, rounded to a whole room, such as 13.",
             )
             demand30 = st.number_input(
-                "30-day booking pace (rooms/day)",
-                min_value=0.0,
-                max_value=5000.0,
-                value=float(u["historical_demand_30d"]),
-                step=0.1,
-                format="%.8g",
+                "30-day booking pace (Rooms per day)",
+                min_value=0,
+                max_value=5000,
+                value=round(float(u["historical_demand_30d"])),
+                step=1,
                 key=f"d30_{preset_name}",
-                help="From your booking history at the decision date. Enter average new rooms booked per day over the last 30 days, such as 12.5.",
+                help="From your booking history at the decision date. Enter average new rooms booked per day over the last 30 days, rounded to a whole room, such as 13.",
             )
 
             elasticity = st.number_input(
@@ -659,13 +663,12 @@ with st.sidebar:
                 "Bookings expected to stay (%)",
                 min_value=0.0,
                 max_value=100.0,
-                value=float(u["historical_retention_rate"]) * 100,
+                value=round(float(u["historical_retention_rate"]) * 100, 2),
                 step=0.01,
                 format="%.6g",
                 key=f"retention_{preset_name}",
                 help="Estimate from past cancellations and no-shows. Enter 92.5 to assume 92.5% of existing bookings stay.",
             )
-            st.caption(f"Selected: {compact_number(retention, 2)}% · Range: 0–100%")
 
             minimum = st.slider(
                 "Lowest rate (% of reference)",
@@ -677,7 +680,6 @@ with st.sidebar:
                 key=f"min_{preset_name}",
                 help="Set your policy floor. Enter 80 to allow rates down to 80% of the reference rate.",
             )
-            st.caption(f"Selected: {compact_number(minimum, 2)}% · Range: 10–100%")
 
             maximum = st.slider(
                 "Highest rate (% of reference)",
@@ -689,7 +691,6 @@ with st.sidebar:
                 key=f"max_{preset_name}",
                 help="Set your policy ceiling. Enter 120 to allow rates up to 120% of the reference rate.",
             )
-            st.caption(f"Selected: {compact_number(maximum, 2)}% · Range: 100–500%")
 
             increment = st.number_input(
                 "Rate step (currency units)",
