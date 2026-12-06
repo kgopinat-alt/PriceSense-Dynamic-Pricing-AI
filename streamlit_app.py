@@ -211,13 +211,13 @@ def get_action_theme_class(actionable: bool, price_change_pct) -> str:
 STYLE = """
 <style>
 .block-container { max-width: 1120px; padding-top: 3.4rem; padding-bottom: 2rem; }
-:root { --ps-blue: #0F233C; }
+:root { --ps-blue: #0F233C; --ps-teal: #79E3D6; }
 .ps-banner { background: var(--ps-blue);
   border-radius: 20px; padding: clamp(1.2rem, 4vw, 2.65rem); color: #f5fffc; margin-bottom: .7rem; }
 .ps-banner h1 { width: 100%; color: #f5fffc; font-size: clamp(2.25rem, 5vw, 3.75rem);
   padding: 0; margin: 0 0 .35rem; letter-spacing: -.055em; line-height: 1.05; }
-.ps-banner p { color: #F1F5F9; max-width: none; margin: 0; line-height: 1.55; }
-.ps-banner .ps-context { color: #DFEBF7; font-size: .85rem; margin-bottom: .65rem; }
+.ps-banner p { color: var(--ps-teal); max-width: none; margin: 0; line-height: 1.55; font-weight: 400; }
+.ps-banner .ps-context { color: var(--ps-teal); font-size: .9rem; font-weight: 700; margin-bottom: .65rem; }
 .st-key-pricesense_navigation {
   width: 100%;
   border-bottom: 1px solid #c4d6d0;
@@ -258,16 +258,31 @@ button[kind="primary"], button[kind="primaryFormSubmit"] {
   background: var(--ps-blue); border-color: #A9C2DA; color: white; }
 button[kind="primary"]:hover, button[kind="primaryFormSubmit"]:hover {
   background: #294C70; border-color: #A9C2DA; color: white; }
-section[data-testid="stSidebar"] button[kind="primaryFormSubmit"] { border-color: #A9C2DA !important; }
+section[data-testid="stSidebar"] .ps-sidebar-heading { color: var(--ps-teal) !important; }
+section[data-testid="stSidebar"] [data-testid="stExpander"] details,
+section[data-testid="stSidebar"] [data-testid="stExpander"] summary,
+section[data-testid="stSidebar"] [data-testid="stExpanderDetails"] {
+  background-color: var(--ps-blue) !important;
+}
+section[data-testid="stSidebar"] [data-testid="stFormSubmitButton"] button {
+  background: #B42334 !important;
+  border-color: #E27A85 !important;
+  color: #FFFFFF !important;
+}
+section[data-testid="stSidebar"] [data-testid="stFormSubmitButton"] button p { color: #FFFFFF !important; }
+section[data-testid="stSidebar"] [data-testid="stFormSubmitButton"] button:hover {
+  background: #941B2B !important;
+}
 button:focus-visible, summary:focus-visible { outline: 3px solid #569b86; outline-offset: 3px; }
 </style>
 """
 
 st.markdown(STYLE, unsafe_allow_html=True)
 st.markdown(
-    '<div class="ps-banner"><div class="ps-context">Hotel rate planner · 30 days before check-in</div>'
-    '<h1>PriceSense</h1><p>For hotel revenue managers deciding whether to raise, lower, or hold a nightly '
-    'rate. Compare how each decision affects room sales, occupancy, and revenue from new bookings.</p></div>',
+    '<div class="ps-banner"><div class="ps-context">Hotel Revenue Intelligence</div>'
+    '<h1>PriceSense</h1>'
+    '<p>Forecast smarter. Price confidently.<br>'
+    'Use demand forecasts to compare room rates 30 days before check-in.</p></div>',
     unsafe_allow_html=True,
 )
 
@@ -349,7 +364,7 @@ with st.container(key="pricesense_navigation", width="stretch"):
 default_stay_date = date.today() + timedelta(days=30)
 
 with st.sidebar:
-    st.markdown("### Plan a stay")
+    st.markdown('<h3 class="ps-sidebar-heading">Plan a Stay</h3>', unsafe_allow_html=True)
 
     preset_names = get_preset_names()
     preset_name = st.selectbox(
@@ -368,7 +383,7 @@ with st.sidebar:
     a = preset["business_assumptions"]
 
     with st.form("business_pricing_form"):
-        st.markdown("**Stay details**")
+        st.markdown('<p class="ps-sidebar-heading"><strong>Stay details</strong></p>', unsafe_allow_html=True)
 
         stay_date = st.date_input(
             "Stay date",
@@ -842,7 +857,13 @@ else:
             "maximum rate multipliers under an assumed price elasticity to maximize expected incremental revenue."
         )
 
-        st.caption("All monetary outputs use the source dataset’s currency units.")
+        st.markdown("**Intended Use & Operational Boundaries**")
+        st.markdown(
+            "- **Decision Support Only:** Designed for human-in-the-loop review. PriceSense does not "
+            "automatically push rate changes to a Property Management System (PMS) or Central Reservation System (CRS).\n"
+            "- **Calibration Scope:** Trained and validated on historical City Hotel reservation data.\n"
+            "- **Currency & Units:** All monetary outputs reflect the source dataset's currency units."
+        )
 
         st.subheader("Forecast performance")
         try:
