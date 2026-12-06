@@ -183,7 +183,7 @@ CUSTOM_CSS = (
     "section[data-testid='stSidebar'] [data-testid='stSidebarHeader'] button, section[data-testid='stSidebar'] [data-testid='stSidebarCollapseButton'] button{color: #fff !important;background: #fff !important;}\n"
     "header.stAppHeader{display:none !important;}\n"
     ".stMainBlockContainer {padding-top: 0 !important; padding-bottom: 0 !important;}\n"
-    ".stMainBlockContainer > .stVerticalBlock {padding-top: 0 !important; }\n"
+    ".stMainBlockContainer > .stVerticalBlock {padding-top: 0 !important; gap: 0  !important;}\n"
     "</style>"
 )
 st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
