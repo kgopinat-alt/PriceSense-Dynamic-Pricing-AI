@@ -182,8 +182,8 @@ CUSTOM_CSS = (
     "button[kind='primary']:hover { background-color: #0F766E !important; border-color: #0F766E !important; }\n"
     "section[data-testid='stSidebar'] [data-testid='stSidebarHeader'] button, section[data-testid='stSidebar'] [data-testid='stSidebarCollapseButton'] button{color: #fff !important;background: #fff !important;}\n"
     "header.stAppHeader{display:none !important;}\n"
-    .stMainBlockContainer {padding-top: 0 !important; padding-bottom: 0 !important;}
-    . stMainBlockContainer > .stVerticalBlock {padding-top: 0 !important; }
+    ".stMainBlockContainer {padding-top: 0 !important; padding-bottom: 0 !important;}\n"
+    ".stMainBlockContainer > .stVerticalBlock {padding-top: 0 !important; }\n"
     "</style>"
 )
 st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
